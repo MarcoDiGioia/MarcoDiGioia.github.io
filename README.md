@@ -6,6 +6,7 @@ Pagine statiche dei progetti (privacy policy delle app, ecc.). Pubblicate con Gi
 - `prendimi/privacy/` — Prendimi
 - `scadi/privacy/` — Scadì
 - `billy/privacy/` — Billy
+- `pothole-patrol/privacy/` — Pothole Patrol (italiano e inglese)
 
 Ogni progetto nuovo ha la sua cartella.
 

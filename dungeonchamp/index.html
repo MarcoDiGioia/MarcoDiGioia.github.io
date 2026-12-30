@@ -1,0 +1,212 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>DungeonChamp, versione di prova</title>
+<style>
+  :root { --notte: #161b22; --pietra: #2b333d; --bordo: #46515e; --carta: #ece4d3; --spento: #a9b0b5; --brace: #e8893a; --errore: #ff9c86; }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  body { margin: 0; min-height: 100vh; min-height: 100dvh; background: var(--notte); color: var(--carta); font: 17px/1.5 system-ui, sans-serif; }
+  #ingresso { min-height: 100vh; min-height: 100dvh; display: grid; place-content: center; padding: 24px; }
+  #ingresso > div { width: min(420px, calc(100vw - 48px)); }
+  h1 { margin: 0 0 4px; font: 700 clamp(36px, 10vw, 52px)/1.05 Georgia, "Times New Roman", serif; }
+  p { margin: 0 0 16px; }
+  .spento { color: var(--spento); }
+  label { display: block; margin: 28px 0 8px; font-weight: 600; }
+  .riga { display: flex; gap: 10px; }
+  input { flex: 1; min-width: 0; padding: 12px 14px; font: 600 24px/1.2 ui-monospace, Consolas, monospace; letter-spacing: .18em; color: var(--carta); background: var(--pietra); border: 1px solid var(--bordo); border-radius: 6px; }
+  button { padding: 12px 22px; font: 600 17px/1.2 system-ui, sans-serif; color: var(--notte); background: var(--brace); border: 0; border-radius: 6px; cursor: pointer; }
+  button:disabled { opacity: .55; cursor: default; }
+  :focus-visible { outline: 3px solid var(--carta); outline-offset: 2px; }
+  #messaggio { min-height: 1.5em; margin: 12px 0 0; }
+  #messaggio.errore { color: var(--errore); }
+  progress { display: block; width: 100%; height: 8px; margin-top: 12px; accent-color: var(--brace); }
+  dl { display: grid; grid-template-columns: auto 1fr; gap: 4px 16px; margin: 28px 0 0; padding-top: 20px; border-top: 1px solid var(--bordo); font-size: 15px; }
+  dt { font-weight: 600; }
+  dd { margin: 0; color: var(--spento); }
+  #gioco { position: fixed; inset: 0; background: #000; }
+  canvas { display: block; width: 100%; height: 100%; outline: none; }
+  #intero { position: absolute; right: 12px; bottom: 12px; padding: 8px 14px; font-size: 14px; color: var(--carta); background: rgb(22 27 34 / .8); }
+</style>
+</head>
+<body>
+<main id="ingresso">
+  <div>
+    <h1>DungeonChamp</h1>
+    <p class="spento">Versione di prova, contro il computer.</p>
+    <p id="telefono" hidden>Per giocare serve un computer con tastiera e mouse, oppure un pad: i comandi a tocco non ci sono ancora.</p>
+    <form id="modulo">
+      <label for="pin">PIN</label>
+      <div class="riga">
+        <input id="pin" inputmode="numeric" autocomplete="off" maxlength="12" aria-describedby="messaggio" required autofocus>
+        <button id="entra">Entra</button>
+      </div>
+    </form>
+    <p id="messaggio" role="status"></p>
+    <progress id="avanzamento" max="1" value="0" aria-label="Caricamento del gioco" hidden></progress>
+    <dl>
+      <dt>W A S D</dt><dd>muoversi</dd>
+      <dt>Mouse</dt><dd>guardarsi intorno, dopo un clic nel gioco</dd>
+      <dt>Clic sinistro</dt><dd>colpire</dd>
+      <dt>Clic destro</dt><dd>parare</dd>
+      <dt>V</dt><dd>prima persona</dd>
+      <dt>F2</dt><dd>grafica più leggera, se va a scatti</dd>
+      <dt>Esc</dt><dd>liberare il mouse</dd>
+    </dl>
+  </div>
+</main>
+<div id="gioco" hidden>
+  <canvas id="unity-canvas" tabindex="-1"></canvas>
+  <button id="intero" type="button">Schermo intero</button>
+</div>
+<script type="module">
+  const SAVED_PIN = 'dungeonchamp-pin';
+  const MIME = { data: 'application/octet-stream', framework: 'text/javascript', code: 'application/wasm' };
+  const IV_BYTES = 12;
+  // Il browser rifiuta il blocco del mouse in certi momenti, per esempio subito dopo Esc: basta il clic successivo.
+  const MOUSE_LOCK_REFUSED = /pointer ?lock|exited the lock|WrongDocumentError/i;
+  // Oltre questa quota di avanzamento il download è finito e parte il gioco.
+  const DOWNLOAD_SHARE = 0.8;
+
+  const find = id => document.getElementById(id);
+  const input = find('pin'), enter = find('entra'), message = find('messaggio'), progress = find('avanzamento');
+
+  const fromBase64 = text => Uint8Array.from(atob(text), letter => letter.charCodeAt(0));
+
+  function say(text, isError = false) {
+    message.textContent = text;
+    message.classList.toggle('errore', isError);
+  }
+
+  // Il browser può vietare la memoria del sito (navigazione privata): si gioca lo stesso, riscrivendo il PIN ogni volta.
+  function remember(pin) { try { localStorage.setItem(SAVED_PIN, pin); } catch {} }
+  function remembered() { try { return localStorage.getItem(SAVED_PIN); } catch { return null; } }
+  function forget() { try { localStorage.removeItem(SAVED_PIN); } catch {} }
+
+  async function keyFrom(pin, index) {
+    const secret = await crypto.subtle.importKey('raw', new TextEncoder().encode(pin), 'PBKDF2', false, ['deriveKey']);
+    return crypto.subtle.deriveKey(
+      { name: 'PBKDF2', hash: 'SHA-256', salt: fromBase64(index.salt), iterations: index.iterations },
+      secret, { name: 'AES-GCM', length: 256 }, false, ['decrypt']);
+  }
+
+  const decrypt = (key, bytes) => crypto.subtle.decrypt({ name: 'AES-GCM', iv: bytes.subarray(0, IV_BYTES) }, key, bytes.subarray(IV_BYTES));
+
+  async function download(part, onBytes) {
+    const response = await fetch(part.file);
+    if (!response.ok) throw new Error(`${part.file}: ${response.status}`);
+    const bytes = new Uint8Array(part.size);
+    let filled = 0;
+    for (const reader = response.body.getReader(); ;) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      bytes.set(value, filled);
+      filled += value.length;
+      onBytes(value.length);
+    }
+    return bytes;
+  }
+
+  async function open(key, part, type, onBytes) {
+    const packed = await decrypt(key, await download(part, onBytes));
+    const plain = new Blob([packed]).stream().pipeThrough(new DecompressionStream('gzip'));
+    return URL.createObjectURL(await new Response(plain, { headers: { 'Content-Type': type } }).blob());
+  }
+
+  function addScript(source) {
+    return new Promise((resolve, reject) => {
+      const script = document.createElement('script');
+      script.src = source;
+      script.onload = resolve;
+      script.onerror = () => reject(new Error(source));
+      document.body.append(script);
+    });
+  }
+
+  async function play(key, index) {
+    say('Scarico il gioco…');
+    progress.hidden = false;
+    const total = Object.values(index.parts).reduce((sum, part) => sum + part.size, 0);
+    let received = 0;
+    const onBytes = count => { received += count; progress.value = received / total * DOWNLOAD_SHARE; };
+    const names = Object.keys(index.parts);
+    const [urls] = await Promise.all([
+      Promise.all(names.map(name => open(key, index.parts[name], MIME[name], onBytes))),
+      addScript(index.loader)
+    ]);
+    const url = Object.fromEntries(names.map((name, i) => [name, urls[i]]));
+
+    say('Avvio il gioco…');
+    const unity = await createUnityInstance(find('unity-canvas'), {
+      dataUrl: url.data, frameworkUrl: url.framework, codeUrl: url.code,
+      companyName: 'DungeonChamp', productName: 'DungeonChamp', productVersion: '0.1',
+      // Sugli schermi ad alta densità disegnare tutti i pixel costerebbe fino a quattro volte tanto.
+      devicePixelRatio: 1,
+      // Per ogni errore non gestito Unity mostra un avviso che copre la partita: qui non serve.
+      errorHandler: message => MOUSE_LOCK_REFUSED.test(message)
+    }, share => { progress.value = DOWNLOAD_SHARE + share * (1 - DOWNLOAD_SHARE); });
+    urls.forEach(URL.revokeObjectURL);
+
+    find('gioco').hidden = false;
+    find('ingresso').hidden = true;
+    find('unity-canvas').focus();
+    find('intero').addEventListener('click', () => { unity.SetFullscreen(1); find('unity-canvas').focus(); });
+  }
+
+  async function start(pin) {
+    input.disabled = enter.disabled = true;
+    say('Controllo il PIN…');
+    let key, index;
+    try {
+      const response = await fetch('gioco/indice.json', { cache: 'no-cache' });
+      if (!response.ok) throw new Error(`indice.json: ${response.status}`);
+      index = await response.json();
+      key = await keyFrom(pin, index);
+    } catch (error) {
+      console.error(error);
+      return stop('Non riesco a raggiungere il gioco. Controlla la connessione e riprova.');
+    }
+
+    try {
+      await decrypt(key, fromBase64(index.check));
+    } catch {
+      forget();
+      input.value = '';
+      return stop('PIN sbagliato. Controllalo e riprova.');
+    }
+
+    remember(pin);
+    try {
+      await play(key, index);
+    } catch (error) {
+      console.error(error);
+      stop('Il gioco non è partito. Ricarica la pagina; se succede ancora, prova con Chrome o Edge aggiornati.');
+    }
+  }
+
+  function stop(text) {
+    say(text, true);
+    progress.hidden = true;
+    input.disabled = enter.disabled = false;
+    input.focus();
+  }
+
+  find('modulo').addEventListener('submit', event => {
+    event.preventDefault();
+    // Chi copia il PIN da un messaggio può portarsi dietro spazi.
+    start(input.value.replace(/\s/g, ''));
+  });
+
+  find('telefono').hidden = !matchMedia('(pointer: coarse)').matches || matchMedia('(any-pointer: fine)').matches;
+
+  const saved = remembered();
+  if (saved) {
+    input.value = saved;
+    start(saved);
+  }
+</script>
+</body>
+</html>

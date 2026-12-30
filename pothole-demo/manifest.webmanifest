@@ -1,7 +1,6 @@
 {
   "name": "Pothole Patrol: demo",
   "short_name": "Pothole Patrol",
-  "start_url": "./",
   "scope": "./",
   "display": "fullscreen",
   "orientation": "landscape",

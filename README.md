@@ -7,7 +7,7 @@ Pagine statiche dei progetti (privacy policy delle app, ecc.). Pubblicate con Gi
 - `scadi/privacy/` — Scadì
 - `billy/privacy/` — Billy
 - `pothole-patrol/privacy/` — Pothole Patrol (italiano e inglese)
-- `pothole-demo/` — la demo di Pothole Patrol da giocare nel browser (non collegata dal sito; si costruisce con `Tools/web_demo.py` nel repository del gioco)
+- `pothole-demo/` — la demo di Pothole Patrol da giocare nel browser (non collegata dal sito, si apre solo col link che contiene il PIN; si costruisce con `Tools/web_demo.py` nel repository del gioco)
 
 Ogni progetto nuovo ha la sua cartella.
 

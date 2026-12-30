@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<title>Brodo Mai!</title>
+<meta name="robots" content="noindex, nofollow, noarchive">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#22152a">
+<link rel="apple-touch-icon" href="pagina/icona-180.png">
+<link rel="icon" href="pagina/icona-180.png">
+<link rel="manifest" href="pagina/app.webmanifest">
+<style>
+@font-face { font-family: Titolo; src: url(pagina/titolo.ttf); font-display: swap }
+:root { --ink: #22152a; --carta: #faecce; --rosso: #d9513a; --oro: #f6be42; --blu: #2f7f86 }
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent }
+html, body { margin: 0; height: 100%; overflow: hidden; background: var(--ink); color: var(--carta); font: 600 17px/1.35 ui-rounded, "Avenir Next", "Segoe UI", system-ui, sans-serif; overscroll-behavior: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; touch-action: none }
+#campo { position: fixed; inset: 0; padding: 0 env(safe-area-inset-right) 0 env(safe-area-inset-left); background: var(--ink) }
+#gioco { display: block; width: 100%; height: 100%; background: var(--ink); touch-action: none; outline: none }
+#porta { position: fixed; inset: 0; display: grid; place-items: center; overflow: auto; touch-action: manipulation; padding: max(14px, env(safe-area-inset-top)) max(18px, env(safe-area-inset-right)) max(14px, env(safe-area-inset-bottom)) max(18px, env(safe-area-inset-left));
+  background: linear-gradient(#6fa9b4 0 26%, #a9b697 26% 27%, #fbb27c 27% 52%, #22152a 52% 52.6%, #e8a35c 52.6% 53.4%, #ffd9a0 53.4% 72%, #22152a 72% 72.6%, #c98f4e 72.6%) }
+.foglio { position: relative; width: min(860px, 100%); display: grid; grid-template-columns: auto 1fr; gap: 10px 26px; align-items: center; background: var(--carta); color: var(--ink); border: 6px solid var(--ink); border-radius: 26px 18px 30px 16px; padding: 22px 28px; box-shadow: 0 9px 0 var(--ink) }
+.foglio img { grid-row: 1 / span 2; width: clamp(96px, 30vh, 190px); aspect-ratio: 1; border: 5px solid var(--ink); border-radius: 26px 20px 30px 18px; transform: rotate(-3deg) }
+h1 { margin: 0; font: 400 clamp(34px, 11vh, 66px)/.95 Titolo, Impact, sans-serif; color: var(--rosso); -webkit-text-stroke: 2px var(--ink); paint-order: stroke fill; transform: rotate(-1.2deg) }
+p { margin: 0 } .dentro > * + * { margin-top: 12px }
+form { display: flex; gap: 10px; flex-wrap: wrap }
+input { flex: 1 1 170px; min-width: 0; font: 400 24px Titolo, sans-serif; letter-spacing: .06em; text-transform: uppercase; color: var(--ink); background: #fff8e8; border: 4px solid var(--ink); border-radius: 14px 11px 16px 10px; padding: 8px 14px; -webkit-user-select: text; user-select: text }
+input:focus-visible, button:focus-visible { outline: 4px solid var(--oro); outline-offset: 2px }
+button { font: 400 26px Titolo, Impact, sans-serif; color: var(--carta); background: var(--rosso); border: 4px solid var(--ink); border-radius: 15px 20px 14px 22px; padding: 8px 24px; box-shadow: 0 5px 0 var(--ink); cursor: pointer }
+button:active { transform: translateY(4px); box-shadow: 0 1px 0 var(--ink) } button:disabled { background: #9c8b8f }
+.barra { height: 24px; border: 4px solid var(--ink); border-radius: 13px 10px 12px 9px; background: #fff8e8; overflow: hidden } .barra i { display: block; height: 100%; width: 0; background: var(--oro); transition: width .25s }
+.note { font-size: 15px } #errore { color: #a8301d; font-weight: 700 } [hidden] { display: none !important }
+#gira { position: fixed; inset: 0; z-index: 5; display: none; place-content: center; justify-items: center; gap: 18px; text-align: center; padding: 30px; background: var(--ink); font: 400 26px/1.2 Titolo, sans-serif }
+#gira span { width: 74px; height: 128px; border: 7px solid var(--carta); border-radius: 16px; animation: gira 2.2s ease-in-out infinite } @keyframes gira { 0%, 25% { transform: none } 60%, 100% { transform: rotate(-90deg) } }
+@media (orientation: portrait) and (pointer: coarse) { #gira { display: grid } }
+@media (max-width: 560px) { .foglio { grid-template-columns: 1fr } .foglio img { grid-row: auto } }
+@media (prefers-reduced-motion: reduce) { #gira span { animation: none; transform: rotate(-90deg) } }
+</style>
+</head>
+<body>
+<div id="campo"><canvas id="gioco" tabindex="-1"></canvas></div>
+<main id="porta">
+  <div class="foglio">
+    <img src="pagina/icona-180.png" alt="">
+    <h1>Brodo Mai!</h1>
+    <div class="dentro">
+      <form id="ingresso" hidden>
+        <label for="codice" style="flex-basis:100%" data-en="Enter the access code you were given">Scrivi il codice che ti hanno dato</label>
+        <input id="codice" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" enterkeyhint="go" maxlength="40">
+        <button id="entra" data-en="Enter">Entra</button>
+      </form>
+      <div id="carico" hidden><p id="stato">Carico il gioco...</p><div class="barra" role="progressbar" aria-label="Caricamento"><i id="riempi"></i></div></div>
+      <button id="gioca" hidden data-en="Play">Gioca</button>
+      <p id="errore" role="alert" hidden></p>
+      <p class="note" data-en="On iPhone, turn off silent mode to hear the sound. For full screen: Share, then Add to Home Screen.">Su iPhone togli il silenzioso per sentire l'audio. Per giocare a schermo intero: Condividi, poi Aggiungi alla schermata Home.</p>
+    </div>
+  </div>
+</main>
+<div id="gira"><span></span><div data-en="Turn your phone sideways">Gira il telefono in orizzontale</div></div>
+<script>
+// Strumenti/proteggi.mjs sostituisce null con i dati della serratura; il codice non compare mai qui dentro.
+const SERRATURA = /*SERRATURA*/{"file":"02b377ed33c0371c03f6b5b75501bd2a.avvio.bin","sale":"C6eK3LLAmmsh919veICRLA==","iv":"iT287aoaHfJP8uOY","giri":400000,"tipo":"application/octet-stream"}/*FINE*/;
+const $ = id => document.getElementById(id), it = navigator.language.toLowerCase().startsWith("it"), t = (a, b) => it ? a : b;
+if (!it) { document.documentElement.lang = "en"; document.querySelectorAll("[data-en]").forEach(e => e.textContent = e.dataset.en); }
+const base = "Build/", CHIAVE = "brodo-mai-codice";
+const config = {
+  dataUrl: base + "6cf5f8905c0818145c9aaa250f96916b.data.unityweb", frameworkUrl: base + "02b377ed33c0371c03f6b5b75501bd2a.avvio.bin", codeUrl: base + "ae87cc8d8b68c954c37ce876977c5baa.wasm.unityweb", streamingAssetsUrl: "StreamingAssets",
+  companyName: "Brodo Mai", productName: "Brodo Mai!", productVersion: "0.2.0",
+  // gli schermi degli iPhone hanno tre pixel per punto: due bastano e il gioco resta fluido
+  devicePixelRatio: Math.min(window.devicePixelRatio || 1, 2)
+};
+const pulisci = s => s.toUpperCase().replace(/[^A-Z0-9]/g, "");
+function errore(s) { $("errore").textContent = s; $("errore").hidden = !s; }
+const byte = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
+async function apri(codice) {
+  const k0 = await crypto.subtle.importKey("raw", new TextEncoder().encode(pulisci(codice)), "PBKDF2", false, ["deriveKey"]);
+  const k = await crypto.subtle.deriveKey({ name: "PBKDF2", hash: "SHA-256", salt: byte(SERRATURA.sale), iterations: SERRATURA.giri }, k0, { name: "AES-GCM", length: 256 }, false, ["decrypt"]);
+  const r = await fetch(base + SERRATURA.file); if (!r.ok) throw new Error("rete");
+  const chiuso = await r.arrayBuffer(); let aperto;
+  try { aperto = await crypto.subtle.decrypt({ name: "AES-GCM", iv: byte(SERRATURA.iv) }, k, chiuso); } catch { return false; }
+  config.frameworkUrl = URL.createObjectURL(new Blob([aperto], { type: SERRATURA.tipo })); return true;
+}
+let istanza = null;
+function carica() {
+  $("ingresso").hidden = true; $("carico").hidden = false; $("stato").textContent = t("Carico il gioco, la prima volta ci mette un po'...", "Loading, the first time takes a little longer...");
+  const s = document.createElement("script"); s.src = base + "57a73cc7c1e3e6ddf8b183c2ca4060d0.loader.js"; s.onerror = () => errore(t("Non riesco a scaricare il gioco. Controlla la connessione e ricarica la pagina.", "The game could not be downloaded. Check your connection and reload."));
+  s.onload = () => createUnityInstance($("gioco"), config, p => $("riempi").style.width = Math.round(p * 100) + "%").then(i => { istanza = i; $("carico").hidden = true; $("gioca").hidden = false; $("gioca").focus(); }).catch(e => { $("carico").hidden = true; errore(t("Il gioco non è partito: ", "The game did not start: ") + e); });
+  document.body.appendChild(s);
+}
+// questo tocco serve anche a sbloccare l'audio, che nei browser parte solo dopo un gesto
+$("gioca").onclick = () => { $("porta").remove(); $("gioco").focus(); const d = document.documentElement; if (matchMedia("(pointer: coarse)").matches && d.requestFullscreen) d.requestFullscreen().then(() => screen.orientation?.lock?.("landscape").catch(() => {})).catch(() => {}); };
+async function prova(codice, zitto) {
+  errore(""); $("entra").disabled = true;
+  try { if (await apri(codice)) { try { localStorage.setItem(CHIAVE, pulisci(codice)); } catch {} history.replaceState(null, "", location.pathname + location.search); $("codice").blur(); carica(); return; } if (!zitto) errore(t("Questo codice non apre. Ricontrollalo e riprova.", "That code doesn't work. Check it and try again.")); }
+  catch { errore(t("Non riesco a scaricare il gioco. Controlla la connessione e riprova.", "The game could not be downloaded. Check your connection and try again.")); }
+  $("entra").disabled = false; $("ingresso").hidden = false;
+}
+$("ingresso").onsubmit = e => { e.preventDefault(); if (pulisci($("codice").value)) prova($("codice").value); };
+for (const e of ["gesturestart", "contextmenu"]) document.addEventListener(e, v => v.preventDefault()); document.addEventListener("touchmove", v => { if (!$("porta")) v.preventDefault(); }, { passive: false });
+if (!window.WebAssembly || !document.createElement("canvas").getContext("webgl2")) errore(t("Questo browser è troppo vecchio per il gioco: serve almeno iOS 15.", "This browser is too old for the game: iOS 15 or later is needed."));
+else if (!SERRATURA) carica();
+else { let c = decodeURIComponent(location.hash.slice(1)); if (!c) try { c = localStorage.getItem(CHIAVE) || ""; } catch {} if (c) prova(c, !location.hash); else $("ingresso").hidden = false; }
+</script>
+</body>
+</html>

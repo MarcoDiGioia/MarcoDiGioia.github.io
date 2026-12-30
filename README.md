@@ -15,3 +15,4 @@ Sito dello sviluppatore (home, `progetti/`, una pagina per progetto, versione in
 - `index.html`, `progetti/`, `leap/`, `pomona/`, `scadi/`, `luna/`, `billy/`, `pothole-patrol/` e le versioni in `en/`
 - `assets/` — stili e script condivisi
 - `privacy/` — elenco delle privacy policy delle app
+- `brodo-mai/` — demo giocabile nel browser, con codice d'ingresso: file generati, non modificare a mano

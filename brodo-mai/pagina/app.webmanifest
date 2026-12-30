@@ -1,0 +1,1 @@
+{ "name": "Brodo Mai!", "short_name": "Brodo Mai!", "start_url": "../", "scope": "../", "display": "fullscreen", "orientation": "landscape", "background_color": "#22152a", "theme_color": "#22152a", "icons": [{ "src": "icona-512.png", "sizes": "512x512", "type": "image/png" }] }

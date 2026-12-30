@@ -202,10 +202,15 @@
 
   find('telefono').hidden = !matchMedia('(pointer: coarse)').matches || matchMedia('(any-pointer: fine)').matches;
 
-  const saved = remembered();
-  if (saved) {
-    input.value = saved;
-    start(saved);
+  // Il link per gli amici finisce con #pin=…: ciò che segue # resta nel browser e non arriva al sito.
+  const pinInLink = new URLSearchParams(location.hash.slice(1)).get('pin');
+  // Aprire il link in una scheda che ha già la pagina non la ricarica da solo.
+  addEventListener('hashchange', () => location.reload());
+
+  const known = pinInLink ?? remembered();
+  if (known) {
+    input.value = known;
+    start(known);
   }
 </script>
 </body>

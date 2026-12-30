@@ -67,7 +67,7 @@
   const MIME = { data: 'application/octet-stream', framework: 'text/javascript', code: 'application/wasm' };
   const IV_BYTES = 12;
   // Il browser rifiuta il blocco del mouse in certi momenti, per esempio subito dopo Esc: basta il clic successivo.
-  const MOUSE_LOCK_REFUSED = /pointer ?lock|exited the lock|WrongDocumentError/i;
+  const MOUSE_LOCK_REFUSED = /pointer ?lock|exited the lock|WrongDocumentError|report this bug to chromium/i;
   // Oltre questa quota di avanzamento il download è finito e parte il gioco.
   const DOWNLOAD_SHARE = 0.8;
 

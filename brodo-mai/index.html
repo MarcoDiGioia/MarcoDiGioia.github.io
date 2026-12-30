@@ -77,13 +77,13 @@ button:active { transform: translateY(4px); box-shadow: 0 1px 0 var(--ink) } but
 <div id="gira"><span></span><div data-en="Turn your phone sideways">Gira il telefono in orizzontale</div></div>
 <script>
 // Strumenti/proteggi.mjs sostituisce null con i dati della serratura; il codice non compare mai qui dentro.
-const SERRATURA = /*SERRATURA*/{"file":"08bfab9bbb2f9e551dc65746e1c076e8.avvio.bin","sale":"gGnIpFu22WK+dVJ/Vi2sUQ==","iv":"AV1DA3wKIS4tNdbX","giri":400000,"tipo":"application/octet-stream"}/*FINE*/;
+const SERRATURA = /*SERRATURA*/{"file":"718d344ff290a6c16aa83f4e08aea1da.avvio.bin","sale":"X/tz3fFRwznn964xiQjWfA==","iv":"okeS6rCaY6nnQgqe","giri":400000,"tipo":"application/octet-stream"}/*FINE*/;
 const $ = id => document.getElementById(id), it = navigator.language.toLowerCase().startsWith("it"), t = (a, b) => it ? a : b;
 if (!it) { document.documentElement.lang = "en"; document.querySelectorAll("[data-en]").forEach(e => e.textContent = e.dataset.en); }
 const base = "Build/", CHIAVE = "brodo-mai-codice";
 const config = {
-  dataUrl: base + "935d34a958e86b9bf585cc23350e3c21.data.unityweb", frameworkUrl: base + "08bfab9bbb2f9e551dc65746e1c076e8.avvio.bin", codeUrl: base + "eeade655731ac41d256c6713025ac549.wasm.unityweb", streamingAssetsUrl: "StreamingAssets",
-  companyName: "Brodo Mai", productName: "Brodo Mai!", productVersion: "0.5.1",
+  dataUrl: base + "0a27df24fa2ea3a5313738e7e90b2484.data.unityweb", frameworkUrl: base + "718d344ff290a6c16aa83f4e08aea1da.avvio.bin", codeUrl: base + "d37859f900007c772541736476234ea0.wasm.unityweb", streamingAssetsUrl: "StreamingAssets",
+  companyName: "Brodo Mai", productName: "Brodo Mai!", productVersion: "0.5.2",
   // gli schermi degli iPhone hanno tre pixel per punto: due bastano e il gioco resta fluido
   devicePixelRatio: Math.min(window.devicePixelRatio || 1, 2)
 };
@@ -106,12 +106,18 @@ async function superata() {
 // se il caricamento si rompe si riprova una volta sola con la pagina fresca, poi si mostra l'errore
 function ritenta() { try { if (Date.now() - (sessionStorage.getItem("brodo-mai-ritento") || 0) < 60000) return false; sessionStorage.setItem("brodo-mai-ritento", Date.now()); } catch { return false; } return riapri("r" + Date.now()); }
 // Quanto e' fluido davvero: si contano solo i fotogrammi disegnati, uno per uno, e dentro ciascuno il tempo speso dal processore. Il resto e' attesa dello schermo o della scheda grafica.
-const ritmo = { ora: 0, disegnato: 0, ms: 0, tempi: [], lavori: [] };
+const ritmo = { ora: 0, battiti: [], disegnato: 0, ms: 0, tempi: [], lavori: [] };
 {
   const vero = window.requestAnimationFrame.bind(window);
   const chiudi = o => { if (ritmo.ms > .4) { if (ritmo.disegnato && ritmo.ora - ritmo.disegnato < 1000 && ritmo.tempi.length < 20000) { ritmo.tempi.push(ritmo.ora - ritmo.disegnato); ritmo.lavori.push(ritmo.ms); } ritmo.disegnato = ritmo.ora; } ritmo.ora = o; ritmo.ms = 0; };
-  window.requestAnimationFrame = f => vero(o => { if (o !== ritmo.ora) chiudi(o); const a = performance.now(); try { f(o); } finally { ritmo.ms += performance.now() - a; } });
+  const batti = o => { if (o === ritmo.ora) return; if (ritmo.ora) { ritmo.battiti.push(o - ritmo.ora); if (ritmo.battiti.length > 90) ritmo.battiti.shift(); } chiudi(o); };
+  window.requestAnimationFrame = f => vero(function giro(o) { batti(o); if (ritmo.passo && ritmo.disegnato < o && o - ritmo.disegnato < ritmo.passo - 4) { vero(giro); return; } const a = performance.now(); try { f(o); } finally { ritmo.ms += performance.now() - a; } });
 }
+// Il battito dello schermo in millesimi: i fotogrammi piu' ravvicinati fra gli ultimi. Prima che parta il gioco si guarda a vuoto, cosi' un telefono lento non sembra uno schermo lento.
+window.BrodoSchermo = () => { const o = [...ritmo.battiti].sort((a, b) => a - b); return o.length < 12 ? 0 : o[Math.floor(o.length * .06)]; };
+{ let n = 0; const guarda = () => { if (++n < 40) requestAnimationFrame(guarda); }; requestAnimationFrame(guarda); }
+// Il ritmo chiesto dal gioco (Fluidita.cs), in millesimi: si guarda l'orologio e non il numero di battiti, altrimenti un fotogramma che dura piu' di un battito ne fa perdere un altro.
+window.BrodoPasso = ms => { ritmo.passo = ms; };
 function fluidita(da = 0) {
   const t = ritmo.tempi.slice(da), l = ritmo.lavori.slice(da), n = t.length; if (n < 8) return null; const somma = v => v.reduce((a, b) => a + b, 0), o = [...t].sort((a, b) => a - b), d = v => Math.round(v * 10) / 10;
   return { fps_veri: d(1000 * n / somma(t)), lenti: d(100 * t.filter(x => x > 40).length / n), ms_peggio: d(o[Math.floor(n * .95)]), cpu_ms: d(somma(l) / n) };
@@ -157,7 +163,7 @@ let istanza = null, usato = "";
 function carica() {
   const inizio = Date.now();
   $("ingresso").hidden = true; $("carico").hidden = false; $("stato").textContent = t("Carico il gioco, la prima volta ci mette un po'...", "Loading, the first time takes a little longer...");
-  const s = document.createElement("script"); s.src = base + "8a42497b03009d0ae004c173dc0f10dc.loader.js"; s.onerror = () => ritenta() || errore(t("Non riesco a scaricare il gioco. Controlla la connessione e ricarica la pagina.", "The game could not be downloaded. Check your connection and reload."));
+  const s = document.createElement("script"); s.src = base + "b19b45d52e6030156cd8aeb0c3a3ec0b.loader.js"; s.onerror = () => ritenta() || errore(t("Non riesco a scaricare il gioco. Controlla la connessione e ricarica la pagina.", "The game could not be downloaded. Check your connection and reload."));
   s.onload = () => createUnityInstance($("gioco"), config, p => $("riempi").style.width = Math.round(p * 100) + "%").then(i => { istanza = i; annota("pronto", { sec: Math.round((Date.now() - inizio) / 1000) }); $("carico").hidden = true; $("gioca").hidden = false; $("gioca").focus(); }).catch(e => { if (ritenta()) return; $("carico").hidden = true; errore(t("Il gioco non è partito: ", "The game did not start: ") + e); });
   document.body.appendChild(s);
 }

@@ -49,6 +49,8 @@ button:active { transform: translateY(4px); box-shadow: 0 1px 0 var(--ink) } but
 #gira span { width: 74px; height: 128px; border: 7px solid var(--carta); border-radius: 16px; animation: gira 2.2s ease-in-out infinite } @keyframes gira { 0%, 25% { transform: none } 60%, 100% { transform: rotate(-90deg) } }
 @media (orientation: portrait) and (pointer: coarse) { #gira { display: grid } }
 @media (max-width: 560px) { .foglio { grid-template-columns: 1fr } .foglio img { grid-row: auto } }
+#banco { position: fixed; z-index: 9; left: 50%; bottom: 10px; transform: translateX(-50%); width: max-content; max-width: 94vw; padding: 8px 18px 10px; border-radius: 14px; border: 4px solid var(--ink); background: var(--rosso); color: #fff; text-align: center; font-size: 15px; line-height: 1.3; pointer-events: none } #banco b { display: block; font: 400 21px/1.2 Titolo, sans-serif }
+#banco.finito { inset: 0; transform: none; width: auto; max-width: none; border: 0; border-radius: 0; background: var(--ink); color: var(--carta); display: grid; place-content: center; justify-items: center; gap: 10px; pointer-events: auto; overflow: auto; touch-action: pan-y } #banco h2 { margin: 0; font: 400 24px/1.2 Titolo, sans-serif } #banco pre { margin: 0; text-align: left; font: 700 min(13px, 3.1vh)/1.4 monospace }
 @media (prefers-reduced-motion: reduce) { #gira span { animation: none; transform: rotate(-90deg) } }
 </style>
 </head>
@@ -75,12 +77,12 @@ button:active { transform: translateY(4px); box-shadow: 0 1px 0 var(--ink) } but
 <div id="gira"><span></span><div data-en="Turn your phone sideways">Gira il telefono in orizzontale</div></div>
 <script>
 // Strumenti/proteggi.mjs sostituisce null con i dati della serratura; il codice non compare mai qui dentro.
-const SERRATURA = /*SERRATURA*/{"file":"06aa0d0bfda3c9929e218ee9198796ca.avvio.bin","sale":"PqV9AA9WL+DqM/Txv9QwiA==","iv":"1gaevL9WK3vL3btV","giri":400000,"tipo":"application/octet-stream"}/*FINE*/;
+const SERRATURA = /*SERRATURA*/{"file":"08bfab9bbb2f9e551dc65746e1c076e8.avvio.bin","sale":"gGnIpFu22WK+dVJ/Vi2sUQ==","iv":"AV1DA3wKIS4tNdbX","giri":400000,"tipo":"application/octet-stream"}/*FINE*/;
 const $ = id => document.getElementById(id), it = navigator.language.toLowerCase().startsWith("it"), t = (a, b) => it ? a : b;
 if (!it) { document.documentElement.lang = "en"; document.querySelectorAll("[data-en]").forEach(e => e.textContent = e.dataset.en); }
 const base = "Build/", CHIAVE = "brodo-mai-codice";
 const config = {
-  dataUrl: base + "935d34a958e86b9bf585cc23350e3c21.data.unityweb", frameworkUrl: base + "06aa0d0bfda3c9929e218ee9198796ca.avvio.bin", codeUrl: base + "eeade655731ac41d256c6713025ac549.wasm.unityweb", streamingAssetsUrl: "StreamingAssets",
+  dataUrl: base + "935d34a958e86b9bf585cc23350e3c21.data.unityweb", frameworkUrl: base + "08bfab9bbb2f9e551dc65746e1c076e8.avvio.bin", codeUrl: base + "eeade655731ac41d256c6713025ac549.wasm.unityweb", streamingAssetsUrl: "StreamingAssets",
   companyName: "Brodo Mai", productName: "Brodo Mai!", productVersion: "0.5.1",
   // gli schermi degli iPhone hanno tre pixel per punto: due bastano e il gioco resta fluido
   devicePixelRatio: Math.min(window.devicePixelRatio || 1, 2)
@@ -120,7 +122,7 @@ function fluidita(da = 0) {
 const registri = { dove: "", coda: [], riga: 0, partita: 0, ultimo: "", quando: 0, timer: 0, addii: 0, visita: [...crypto.getRandomValues(new Uint8Array(8))].map(b => b.toString(16).padStart(2, "0")).join("") };
 const banco = [];
 function annota(fatto, dati) {
-  if (fatto === "via") { ritmo.tempi.length = ritmo.lavori.length = 0; return; } // il banco di prova: comincia una misura
+  if (fatto === "via") { ritmo.tempi.length = ritmo.lavori.length = 0; mostraBanco(dati && dati.prova); return; } // il banco di prova: comincia una misura
   if (fatto === "banco") { const { prova: tolto, ...resto } = dati; dati = { tolto, ...resto, ...fluidita(), punti: $("gioco").width + "x" + $("gioco").height, ...(dati.n === dati.di && { browser: programma() }) }; banco.push(dati); mostraBanco(); }
   if (registri.riga >= 400) return; if (fatto === "partita") registri.partita++; if (fatto !== "lascia") { registri.ultimo = fatto; registri.quando = Date.now(); }
   if (fatto === "portata" || fatto === "fine") dati = { ...dati, ...fluidita() }; if (fatto !== "lascia") ritmo.tempi.length = ritmo.lavori.length = 0;
@@ -133,9 +135,16 @@ function spedisci() {
     .then(() => { if (registri.coda.length) registri.timer = setTimeout(spedisci, 1000); }, () => { registri.coda = lotto.concat(registri.coda).slice(-80); }); // senza rete si riprova con il prossimo fatto
 }
 function programma() { const u = navigator.userAgent; return (u.match(/Android [\d.]+|iPhone OS [\d_]+|Windows|Mac OS X|Linux/) || ["?"])[0] + ", " + (u.match(/(Firefox|EdgA?|OPR|SamsungBrowser|CriOS|Chrome|Version)\/\d+/g) || ["?"]).pop() + (/; wv\)/.test(u) ? ", dentro un'app" : ""); }
-function mostraBanco() {
-  let r = $("banco"); if (!r) { r = document.createElement("pre"); r.id = "banco"; r.style.cssText = "position:fixed;left:8px;top:8px;z-index:9;margin:0;padding:8px 12px;border-radius:10px;background:#22152ae6;color:#faecce;font:700 13px/1.45 monospace;pointer-events:none"; document.body.append(r); }
-  const u = banco[banco.length - 1], fatto = u.n === u.di; r.textContent = "BANCO DI PROVA " + (fatto ? "finito: grazie!" : u.n + " di " + u.di) + "\n" + banco.map(b => String(b.fps_veri).padStart(5) + " fps  cpu " + String(b.cpu_ms).padStart(4) + " ms  " + b.tolto).join("\n") + (fatto ? "\n" + u.punti + ", " + u.browser : "");
+// Il banco di prova ("?banco=1"): il gioco si misura da solo togliendo una cosa per volta, quindi sembra rotto. Va detto prima, durante e alla fine.
+const BANCO = /[?&]banco=1/.test(location.search), TOLTO = ["tutto acceso", "senza levigatura dei bordi", "senza ombre", "senza contorni", "mondo a metà definizione", "schermo a un punto", "senza scritte", "senza guardie", "senza disegni, solo i conti", "tutto acceso di nuovo"];
+function mostraBanco(adesso) {
+  let r = $("banco"); if (!r) { r = document.createElement("div"); r.id = "banco"; document.body.append(r); }
+  const u = banco[banco.length - 1], di = u ? u.di : TOLTO.length; if (banco.length < di) { r.innerHTML = "<b></b><span>Non è un guasto: tolgo una cosa per volta e misuro. Finisce da solo.</span>"; r.firstChild.textContent = "Banco di prova, " + (banco.length + 1) + " di " + di + ": " + (adesso || TOLTO[banco.length] || ""); return; }
+  r.className = "finito"; r.innerHTML = "<h2>Prova finita, grazie!</h2><pre></pre><button>Vai al gioco</button>"; r.children[1].textContent = banco.map(b => String(b.fps_veri ?? "?").padStart(5) + " fps " + String(b.cpu_ms ?? "?").padStart(5) + " ms  " + b.tolto).join("\n") + "\n" + u.punti + ", " + u.browser;
+  r.lastChild.onclick = () => { spedisci(); location.replace(location.pathname + (usato ? "#" + usato : "")); };
+}
+if (BANCO) {
+  $("gioca").textContent = "Avvia la prova"; const n = document.querySelectorAll(".note"); n[0].innerHTML = "<b>Questa non è la partita, è un banco di prova.</b> Per 50 secondi il gioco sembrerà rotto apposta: toglie ombre, contorni e guardie una alla volta e misura quanto pesano. Tieni il telefono in orizzontale e non toccare niente. <a href=\"" + location.pathname + "\">Voglio giocare</a>";
 }
 window.BrodoRegistra = annota; registri.prova = /[?&]registri=prova/.test(location.search);
 if (registri.prova || !/[?&](registri=no|scena=|portata=)/.test(location.search) && !/^(localhost|127\.)/.test(location.hostname)) {
@@ -144,7 +153,7 @@ if (registri.prova || !/[?&](registri=no|scena=|portata=)/.test(location.search)
   // chi chiude o cambia applicazione: si segna dopo quale fatto e dopo quanti secondi, e si spedisce subito quello che resta
   document.addEventListener("visibilitychange", () => { if (document.hidden && registri.dove) { if (registri.addii++ < 4) annota("lascia", { dopo: registri.ultimo, sec: Math.round((Date.now() - registri.quando) / 1000) }); spedisci(); } });
 } else registri.riga = 1e9;
-let istanza = null;
+let istanza = null, usato = "";
 function carica() {
   const inizio = Date.now();
   $("ingresso").hidden = true; $("carico").hidden = false; $("stato").textContent = t("Carico il gioco, la prima volta ci mette un po'...", "Loading, the first time takes a little longer...");
@@ -153,15 +162,17 @@ function carica() {
   document.body.appendChild(s);
 }
 // questo tocco serve anche a sbloccare l'audio, che nei browser parte solo dopo un gesto
-$("gioca").onclick = () => { annota("gioca"); $("porta").remove(); $("gioco").focus(); const d = document.documentElement; if (matchMedia("(pointer: coarse)").matches && d.requestFullscreen) d.requestFullscreen().then(() => screen.orientation?.lock?.("landscape").catch(() => {})).catch(() => {}); };
+const inPiedi = () => matchMedia("(orientation: portrait) and (pointer: coarse)").matches;
+function entra() { if (BANCO) { if (inPiedi()) { setTimeout(entra, 300); return; } mostraBanco(); } $("porta").remove(); $("gioco").focus(); } // il banco aspetta che il telefono sia girato
+$("gioca").onclick = () => { annota("gioca"); $("gioca").disabled = true; entra(); const d = document.documentElement; if (matchMedia("(pointer: coarse)").matches && d.requestFullscreen) d.requestFullscreen().then(() => screen.orientation?.lock?.("landscape").catch(() => {})).catch(() => {}); };
 async function prova(codice, zitto) {
   errore(""); $("entra").disabled = true;
-  try { if (await apri(codice)) { try { localStorage.setItem(CHIAVE, pulisci(codice)); } catch {} history.replaceState(null, "", location.pathname + location.search); $("codice").blur(); carica(); return; } if (!zitto) errore(t("Questo PIN non apre. Ricontrollalo e riprova.", "That PIN doesn't work. Check it and try again.")); }
+  try { if (await apri(codice)) { try { localStorage.setItem(CHIAVE, pulisci(codice)); } catch {} usato = pulisci(codice); history.replaceState(null, "", location.pathname + location.search); $("codice").blur(); carica(); return; } if (!zitto) errore(t("Questo PIN non apre. Ricontrollalo e riprova.", "That PIN doesn't work. Check it and try again.")); }
   catch { errore(t("Non riesco a scaricare il gioco. Controlla la connessione e riprova.", "The game could not be downloaded. Check your connection and try again.")); }
   $("entra").disabled = false; $("ingresso").hidden = false;
 }
 $("ingresso").onsubmit = e => { e.preventDefault(); if (pulisci($("codice").value)) prova($("codice").value); };
-for (const e of ["gesturestart", "contextmenu"]) document.addEventListener(e, v => v.preventDefault()); document.addEventListener("touchmove", v => { if (!$("porta")) v.preventDefault(); }, { passive: false });
+for (const e of ["gesturestart", "contextmenu"]) document.addEventListener(e, v => v.preventDefault()); document.addEventListener("touchmove", v => { if (!$("porta") && !v.target.closest?.("#banco")) v.preventDefault(); }, { passive: false });
 // con "?misura" nell'indirizzo un riquadro lo mostra ogni secondo; con "?banco=1" il gioco si misura da solo, togliendo una cosa per volta
 if (/[?&]misura/.test(location.search)) {
   const r = document.createElement("div"); r.style.cssText = "position:fixed;left:50%;bottom:4px;transform:translateX(-50%);z-index:9;padding:3px 10px;border-radius:8px;background:#22152ae0;color:#faecce;font:700 13px/1.4 monospace;text-align:center;white-space:pre;pointer-events:none"; document.body.append(r); let scheda = "";

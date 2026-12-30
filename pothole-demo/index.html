@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <title>Pothole Patrol: demo</title>
 <meta name="description" content="La demo di Pothole Patrol: chiudi le buche della città prima che crolli la strada.">
-<meta name="robots" content="noindex">
+<meta name="robots" content="noindex, nofollow, noarchive">
 <meta name="theme-color" content="#1d1f22">
 <link rel="icon" type="image/png" href="icona-192.png">
 <link rel="apple-touch-icon" href="icona-192.png">
@@ -17,12 +17,20 @@
     // Il sito (GitHub Pages e simili) non comprime i file grandi: si scaricano i .gz e li apre la pagina.
     const TWODOG_PCK_GZ = true;
     const twodogGz = TWODOG_PCK_GZ && typeof DecompressionStream !== 'undefined';
-    for (const file of ['godot.wasm', 'godot.pck']) {
-        const hint = document.createElement('link');
-        hint.rel = 'preload'; hint.as = 'fetch'; hint.crossOrigin = 'anonymous';
-        hint.href = twodogGz ? file + '.gz' : file;
-        document.head.appendChild(hint);
+    // La serratura: con un PIN il pacchetto del gioco e' cifrato e la chiave nasce dal PIN, che non sta scritto da nessuna parte del
+    // sito. La mette `web_demo.py pin`; null = demo aperta a tutti.
+    const SERRATURA = {"sale": "hQMiSXGphWK13hY7d9NvEg==", "giri": 600000, "prova": "Ev0YQemZU2PFet/Uat9s7OBqLAJa+mR5nHweDMVUSzo=", "versione": "b11b0984fb05"};
+    const PACCHETTO = SERRATURA ? 'godot.pck.bin?v=' + SERRATURA.versione : twodogGz ? 'godot.pck.gz' : 'godot.pck';
+    // si scarica solo quando si puo' entrare
+    function anticipa() {
+        for (const file of [twodogGz ? 'godot.wasm.gz' : 'godot.wasm', PACCHETTO]) {
+            const hint = document.createElement('link');
+            hint.rel = 'preload'; hint.as = 'fetch'; hint.crossOrigin = 'anonymous';
+            hint.href = file;
+            document.head.appendChild(hint);
+        }
     }
+    if (!SERRATURA) anticipa();
 </script>
 <link rel="modulepreload" href="_framework/dotnet.js">
 <link rel="modulepreload" href="_framework/dotnet.runtime.js">
@@ -49,6 +57,14 @@ html, body { height: 100%; overflow: hidden; background: #1d1f22; color: #f4efe2
 .pronto #gioca { display: block; } .pronto #barra { display: none; }
 #ios { display: none; margin: 0; max-width: 34em; color: #cfc8b8; font-size: 15px; }
 .pronto.ios #ios { display: block; }
+#ingresso { display: none; flex-direction: column; align-items: center; gap: 12px; margin: 0; }
+.chiuso #ingresso { display: flex; } .chiuso #barra, .chiuso #status-text { display: none; }
+#ingresso div { display: flex; gap: 10px; }
+#pin { font: inherit; font-size: 22px; width: 9.5em; min-height: 52px; box-sizing: border-box; padding: 0 14px; border: 2px solid #8a8576; border-radius: 8px;
+    background: #14161a; color: #f4efe2; -webkit-user-select: text; user-select: text; touch-action: auto; }
+#entra { font: inherit; font-size: 20px; font-weight: 800; padding: 0 24px; min-height: 52px; border: 0; border-radius: 8px; background: #f5b921; color: #1d1f22; cursor: pointer; }
+#pin:focus-visible, #entra:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+#pin-detto { min-height: 1.4em; margin: 0; color: #ffb3a0; }
 #status-notice { display: none; white-space: pre-line; max-width: 40em; background: #5b2a22; border-radius: 8px; padding: 14px 18px; }
 .errore #status-notice { display: block; } .errore #barra, .errore #status-text { display: none; }
 #gira { display: none; z-index: 3; font-size: 24px; }
@@ -65,6 +81,12 @@ html, body { height: 100%; overflow: hidden; background: #1d1f22; color: #f4efe2
     <img id="logo" src="logo.png" alt="Pothole Patrol">
     <div id="barra" role="progressbar" aria-label="Caricamento"><i id="pieno"></i></div>
     <p id="status-text" data-it="Sto scaricando il gioco..." data-en="Downloading the game..."></p>
+    <form id="ingresso">
+        <label for="pin" data-it="Scrivi il PIN, o apri il link completo che ti hanno mandato" data-en="Enter the PIN, or open the full link you were sent"></label>
+        <div><input id="pin" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" enterkeyhint="go" maxlength="40" aria-describedby="pin-detto">
+        <button id="entra" type="submit" data-it="ENTRA" data-en="ENTER"></button></div>
+        <p id="pin-detto" role="alert"></p>
+    </form>
     <button id="gioca" type="button" data-it="GIOCA" data-en="PLAY"></button>
     <p id="ios" data-it="Su iPhone, per lo schermo intero: Condividi, poi “Aggiungi alla schermata Home”, e apri il gioco da lì."
         data-en="On iPhone, for full screen: Share, then “Add to Home Screen”, and open the game from there."></p>
@@ -90,8 +112,65 @@ html, body { height: 100%; overflow: hidden; background: #1d1f22; color: #f4efe2
     canvas.requestFullscreen = schermoIntero;
     const iphone = /iPhone|iPad|iPod/.test(navigator.userAgent);
     if (iphone && !navigator.standalone) document.getElementById('status').classList.add('ios');
-    document.addEventListener('contextmenu', e => e.preventDefault());
+    // A ogni fotogramma il motore chiede "SCISSOR_TEST e' acceso?" con getParameter, e Chrome per rispondere aspetta che la scheda
+    // video abbia letto tutto il fotogramma: calcoli e disegno si mettono in fila invece di andare insieme. isEnabled lo sa subito.
+    const apri = HTMLCanvasElement.prototype.getContext;
+    HTMLCanvasElement.prototype.getContext = function (...cosa) {
+        const gl = apri.apply(this, cosa);
+        if (gl && String(cosa[0]).startsWith('webgl') && !gl.chiediSvelto) {
+            const chiedi = gl.getParameter;
+            gl.chiediSvelto = true;
+            gl.getParameter = function (nome) { return nome === 0x0C11 ? gl.isEnabled(nome) : chiedi.call(gl, nome); };
+        }
+        return gl;
+    };
+    document.addEventListener('contextmenu', e => { if (e.target.id !== 'pin') e.preventDefault(); });
     document.addEventListener('gesturestart', e => e.preventDefault());
+</script>
+<script>
+    // Il link da mandare finisce con #pin=...: quello che segue # resta nel browser, non arriva ne' al sito ne' ai registri.
+    const GCM = 'AES-GCM', RICORDO = 'pothole-demo-pin';
+    const daBase64 = t => Uint8Array.from(atob(t), c => c.charCodeAt(0));
+    const decifra = (chiave, b) => crypto.subtle.decrypt({ name: GCM, iv: b.subarray(0, 12) }, chiave, b.subarray(12));
+    async function chiaveDa(pin) {
+        const seme = await crypto.subtle.importKey('raw', new TextEncoder().encode(pin), 'PBKDF2', false, ['deriveKey']);
+        const chiave = await crypto.subtle.deriveKey({ name: 'PBKDF2', hash: 'SHA-256', salt: daBase64(SERRATURA.sale), iterations: SERRATURA.giri },
+            seme, { name: GCM, length: 256 }, false, ['decrypt']);
+        return decifra(chiave, daBase64(SERRATURA.prova)).then(() => chiave, () => null);
+    }
+    /** La chiave del pacchetto: dal link, dal PIN di una visita prima, o da chi lo scrive. Null se la demo e' aperta a tutti. */
+    async function apriSerratura() {
+        if (!SERRATURA) return null;
+        addEventListener('hashchange', () => location.reload());
+        const pulito = t => (t || '').replace(/\s/g, '').toLowerCase();
+        const prova = async pin => {
+            const chiave = pin && await chiaveDa(pin);
+            if (!chiave) return null;
+            try { localStorage.setItem(RICORDO, pin); } catch { /* navigazione privata: la prossima volta serve ancora il link */ }
+            anticipa();
+            return chiave;
+        };
+        const nelLink = pulito(new URLSearchParams(location.hash.slice(1)).get('pin'));
+        let ricordato = '';
+        try { ricordato = pulito(localStorage.getItem(RICORDO)); } catch { }
+        const subito = await prova(nelLink) || await prova(ricordato);
+        if (subito) return subito;
+        const stato = document.getElementById('status'), modulo = document.getElementById('ingresso'), casella = document.getElementById('pin'), detto = document.getElementById('pin-detto');
+        stato.classList.add('chiuso');
+        if (nelLink) detto.textContent = frase('Il PIN di questo link non è giusto.', 'The PIN in this link is not right.');
+        casella.focus();
+        return new Promise(entra => {
+            modulo.addEventListener('submit', async e => {
+                e.preventDefault();
+                detto.textContent = '';
+                const chiave = await prova(pulito(casella.value));
+                if (!chiave) return void (detto.textContent = frase('PIN sbagliato. Controllalo e riprova.', 'Wrong PIN. Check it and try again.'));
+                casella.blur();
+                stato.classList.remove('chiuso');
+                entra(chiave);
+            });
+        });
+    }
 </script>
 <script src="godot.js"></script>
     <script>
@@ -160,10 +239,11 @@ html, body { height: 100%; overflow: hidden; background: #1d1f22; color: #f4efe2
             // The gz pack path re-points this at a merged reporter.
             let engineProgress = reportProgress;
 
-            function startWithGzPack(fileSizes, makeEngine) {
+            function startWithGzPack(fileSizes, makeEngine, chiave) {
                 // A rejected probe (network error, service worker failure)
                 // falls back to the uncompressed pack exactly like a 404.
-                return fetch('godot.pck.gz').catch(() => null).then((response) => {
+                return fetch(PACCHETTO).catch(() => null).then((response) => {
+                    if ((!response || !response.ok || !response.body) && chiave) throw new Error('godot.pck.bin: ' + (response ? response.status : 'rete'));
                     if (!response || !response.ok || !response.body) {
                         console.warn('2dog: godot.pck.gz unavailable, falling back to godot.pck');
                         return makeEngine('').startGame({});
@@ -190,8 +270,11 @@ html, body { height: 100%; overflow: hidden; background: #1d1f22; color: #f4efe2
                             controller.enqueue(chunk);
                         },
                     });
-                    const pack = new Response(
-                        response.body.pipeThrough(counted).pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
+                    const scaricato = response.body.pipeThrough(counted);
+                    const compresso = chiave
+                        ? new Response(scaricato).arrayBuffer().then((b) => decifra(chiave, new Uint8Array(b))).then((b) => new Response(b).body)
+                        : Promise.resolve(scaricato);
+                    const pack = compresso.then((flusso) => new Response(flusso.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer());
                     return Promise.all([
                         engine.init(GODOT_CONFIG['executable']),
                         pack.then((buffer) => engine.preloadFile(buffer, 'godot.pck')),
@@ -238,10 +321,10 @@ html, body { height: 100%; overflow: hidden; background: #1d1f22; color: #f4efe2
             // Exact sizes written by the publish split the first-frame timing
             // into downloading and starting (Content-Length is the compressed
             // size on hosts that gzip, so headers lie).
-            fetch('twodog.sizes.json')
+            Promise.all([apriSerratura(), fetch('twodog.sizes.json')
                 .then((response) => (response.ok ? response.json() : {}))
-                .catch(() => ({}))
-                .then((fileSizes) => {
+                .catch(() => ({}))])
+                .then(([chiave, fileSizes]) => {
                     // The suffix decides which files the engine fetches, so
                     // the Engine is only constructed after the pack probe has
                     // picked a path - a '.gz'-configured engine in the
@@ -256,7 +339,7 @@ html, body { height: 100%; overflow: hidden; background: #1d1f22; color: #f4efe2
                     };
                     setStatusMode('progress');
                     const started = twodogGz
-                        ? startWithGzPack(fileSizes, makeEngine)
+                        ? startWithGzPack(fileSizes, makeEngine, chiave)
                         : makeEngine('').startGame({});
                     // Engines that report frames keep the splash over the first four complete frames.
                     if (Engine.reportsFrames) {

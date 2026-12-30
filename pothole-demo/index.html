@@ -31,7 +31,7 @@
     const twodogGz = TWODOG_PCK_GZ && typeof DecompressionStream !== 'undefined';
     // La serratura: con un PIN il pacchetto del gioco e' cifrato e la chiave nasce dal PIN, che non sta scritto da nessuna parte del
     // sito. La mette `web_demo.py pin`; null = demo aperta a tutti.
-    const SERRATURA = {"sale": "hQMiSXGphWK13hY7d9NvEg==", "giri": 600000, "prova": "Ev0YQemZU2PFet/Uat9s7OBqLAJa+mR5nHweDMVUSzo=", "versione": "b11b0984fb05"};
+    const SERRATURA = {"sale": "hQMiSXGphWK13hY7d9NvEg==", "giri": 600000, "prova": "+aWX8nmLCVRtxMzWm2iqgMVnWTU9RHDI2DEaU/DY+S8=", "versione": "c5efa2329ac2"};
     const PACCHETTO = SERRATURA ? 'godot.pck.bin?v=' + SERRATURA.versione : twodogGz ? 'godot.pck.gz' : 'godot.pck';
     // si scarica solo quando si puo' entrare
     function anticipa() {
@@ -122,6 +122,14 @@ html, body { height: 100%; overflow: hidden; background: #1d1f22; color: #f4efe2
         } catch { /* il browser puo' dire di no: si gioca nella pagina */ }
     }
     canvas.requestFullscreen = schermoIntero;
+    // I tasti arrivano al gioco solo se il fuoco e' sul canvas. Se la pagina lo perde (un'altra finestra, la barra degli indirizzi)
+    // il gioco va in pausa da solo; qui lo riprende appena la pagina torna davanti, o al primo tasto, senza bisogno di un clic.
+    function tieniLaTastiera() {
+        const riprendi = () => { if (!document.activeElement || document.activeElement === document.body) canvas.focus(); };
+        window.addEventListener('focus', riprendi);
+        window.addEventListener('keydown', riprendi, true);
+        document.addEventListener('fullscreenchange', riprendi);
+    }
     const iphone = /iPhone|iPad|iPod/.test(navigator.userAgent);
     if (iphone && !navigator.standalone) document.getElementById('status').classList.add('ios');
     // A ogni fotogramma il motore chiede "SCISSOR_TEST e' acceso?" con getParameter, e Chrome per rispondere aspetta che la scheda
@@ -225,6 +233,7 @@ html, body { height: 100%; overflow: hidden; background: #1d1f22; color: #f4efe2
                     schermoIntero();
                     statusOverlay.remove();
                     canvas.focus();
+                    tieniLaTastiera();
                 }, { once: true });
             }
 

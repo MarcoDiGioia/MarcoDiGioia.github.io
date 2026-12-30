@@ -47,8 +47,8 @@ button:active { transform: translateY(4px); box-shadow: 0 1px 0 var(--ink) } but
     <h1>Brodo Mai!</h1>
     <div class="dentro">
       <form id="ingresso" hidden>
-        <label for="codice" style="flex-basis:100%" data-en="Enter the access code you were given">Scrivi il codice che ti hanno dato</label>
-        <input id="codice" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" enterkeyhint="go" maxlength="40">
+        <label for="codice" style="flex-basis:100%" data-en="Enter the PIN you were given">Scrivi il PIN che ti hanno dato</label>
+        <input id="codice" inputmode="numeric" pattern="[0-9]*" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="go" maxlength="40">
         <button id="entra" data-en="Enter">Entra</button>
       </form>
       <div id="carico" hidden><p id="stato">Carico il gioco...</p><div class="barra" role="progressbar" aria-label="Caricamento"><i id="riempi"></i></div></div>
@@ -61,12 +61,12 @@ button:active { transform: translateY(4px); box-shadow: 0 1px 0 var(--ink) } but
 <div id="gira"><span></span><div data-en="Turn your phone sideways">Gira il telefono in orizzontale</div></div>
 <script>
 // Strumenti/proteggi.mjs sostituisce null con i dati della serratura; il codice non compare mai qui dentro.
-const SERRATURA = /*SERRATURA*/{"file":"02b377ed33c0371c03f6b5b75501bd2a.avvio.bin","sale":"C6eK3LLAmmsh919veICRLA==","iv":"iT287aoaHfJP8uOY","giri":400000,"tipo":"application/octet-stream"}/*FINE*/;
+const SERRATURA = /*SERRATURA*/{"file":"8f87243427a8db1a3dc059b5365d1cdf.avvio.bin","sale":"GjDNi8CoOpY8vc4Q+eAIDQ==","iv":"twWVWWPq16Be/CcY","giri":400000,"tipo":"application/octet-stream"}/*FINE*/;
 const $ = id => document.getElementById(id), it = navigator.language.toLowerCase().startsWith("it"), t = (a, b) => it ? a : b;
 if (!it) { document.documentElement.lang = "en"; document.querySelectorAll("[data-en]").forEach(e => e.textContent = e.dataset.en); }
 const base = "Build/", CHIAVE = "brodo-mai-codice";
 const config = {
-  dataUrl: base + "6cf5f8905c0818145c9aaa250f96916b.data.unityweb", frameworkUrl: base + "02b377ed33c0371c03f6b5b75501bd2a.avvio.bin", codeUrl: base + "ae87cc8d8b68c954c37ce876977c5baa.wasm.unityweb", streamingAssetsUrl: "StreamingAssets",
+  dataUrl: base + "6cf5f8905c0818145c9aaa250f96916b.data.unityweb", frameworkUrl: base + "8f87243427a8db1a3dc059b5365d1cdf.avvio.bin", codeUrl: base + "ae87cc8d8b68c954c37ce876977c5baa.wasm.unityweb", streamingAssetsUrl: "StreamingAssets",
   companyName: "Brodo Mai", productName: "Brodo Mai!", productVersion: "0.2.0",
   // gli schermi degli iPhone hanno tre pixel per punto: due bastano e il gioco resta fluido
   devicePixelRatio: Math.min(window.devicePixelRatio || 1, 2)
@@ -93,7 +93,7 @@ function carica() {
 $("gioca").onclick = () => { $("porta").remove(); $("gioco").focus(); const d = document.documentElement; if (matchMedia("(pointer: coarse)").matches && d.requestFullscreen) d.requestFullscreen().then(() => screen.orientation?.lock?.("landscape").catch(() => {})).catch(() => {}); };
 async function prova(codice, zitto) {
   errore(""); $("entra").disabled = true;
-  try { if (await apri(codice)) { try { localStorage.setItem(CHIAVE, pulisci(codice)); } catch {} history.replaceState(null, "", location.pathname + location.search); $("codice").blur(); carica(); return; } if (!zitto) errore(t("Questo codice non apre. Ricontrollalo e riprova.", "That code doesn't work. Check it and try again.")); }
+  try { if (await apri(codice)) { try { localStorage.setItem(CHIAVE, pulisci(codice)); } catch {} history.replaceState(null, "", location.pathname + location.search); $("codice").blur(); carica(); return; } if (!zitto) errore(t("Questo PIN non apre. Ricontrollalo e riprova.", "That PIN doesn't work. Check it and try again.")); }
   catch { errore(t("Non riesco a scaricare il gioco. Controlla la connessione e riprova.", "The game could not be downloaded. Check your connection and try again.")); }
   $("entra").disabled = false; $("ingresso").hidden = false;
 }

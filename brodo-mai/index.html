@@ -82,11 +82,18 @@ async function apri(codice) {
   try { aperto = await crypto.subtle.decrypt({ name: "AES-GCM", iv: byte(SERRATURA.iv) }, k, chiuso); } catch { return false; }
   config.frameworkUrl = URL.createObjectURL(new Blob([aperto], { type: SERRATURA.tipo })); return true;
 }
+// Una pagina rimasta nella memoria del browser cercherebbe i file di una versione vecchia: prima di partire si chiede qual e' quella buona.
+function riapri(v) { const q = new URLSearchParams(location.search); if (q.get("v") === v) return false; q.set("v", v); location.replace(location.pathname + "?" + q + location.hash); return true; }
+async function superata() {
+  try { const r = await fetch("versione.json?" + Date.now(), { cache: "no-store" }); if (!r.ok) return false; const v = (await r.json()).file; return !!v && v !== SERRATURA.file && riapri(v); } catch { return false; }
+}
+// se il caricamento si rompe si riprova una volta sola con la pagina fresca, poi si mostra l'errore
+function ritenta() { try { if (Date.now() - (sessionStorage.getItem("brodo-mai-ritento") || 0) < 60000) return false; sessionStorage.setItem("brodo-mai-ritento", Date.now()); } catch { return false; } return riapri("r" + Date.now()); }
 let istanza = null;
 function carica() {
   $("ingresso").hidden = true; $("carico").hidden = false; $("stato").textContent = t("Carico il gioco, la prima volta ci mette un po'...", "Loading, the first time takes a little longer...");
-  const s = document.createElement("script"); s.src = base + "6b139318b7778d52226dfe76d82cd800.loader.js"; s.onerror = () => errore(t("Non riesco a scaricare il gioco. Controlla la connessione e ricarica la pagina.", "The game could not be downloaded. Check your connection and reload."));
-  s.onload = () => createUnityInstance($("gioco"), config, p => $("riempi").style.width = Math.round(p * 100) + "%").then(i => { istanza = i; $("carico").hidden = true; $("gioca").hidden = false; $("gioca").focus(); }).catch(e => { $("carico").hidden = true; errore(t("Il gioco non è partito: ", "The game did not start: ") + e); });
+  const s = document.createElement("script"); s.src = base + "6b139318b7778d52226dfe76d82cd800.loader.js"; s.onerror = () => ritenta() || errore(t("Non riesco a scaricare il gioco. Controlla la connessione e ricarica la pagina.", "The game could not be downloaded. Check your connection and reload."));
+  s.onload = () => createUnityInstance($("gioco"), config, p => $("riempi").style.width = Math.round(p * 100) + "%").then(i => { istanza = i; $("carico").hidden = true; $("gioca").hidden = false; $("gioca").focus(); }).catch(e => { if (ritenta()) return; $("carico").hidden = true; errore(t("Il gioco non è partito: ", "The game did not start: ") + e); });
   document.body.appendChild(s);
 }
 // questo tocco serve anche a sbloccare l'audio, che nei browser parte solo dopo un gesto
@@ -101,7 +108,7 @@ $("ingresso").onsubmit = e => { e.preventDefault(); if (pulisci($("codice").valu
 for (const e of ["gesturestart", "contextmenu"]) document.addEventListener(e, v => v.preventDefault()); document.addEventListener("touchmove", v => { if (!$("porta")) v.preventDefault(); }, { passive: false });
 if (!window.WebAssembly || !document.createElement("canvas").getContext("webgl2")) errore(t("Questo browser è troppo vecchio per il gioco: serve almeno iOS 15.", "This browser is too old for the game: iOS 15 or later is needed."));
 else if (!SERRATURA) carica();
-else { let c = decodeURIComponent(location.hash.slice(1)); if (!c) try { c = localStorage.getItem(CHIAVE) || ""; } catch {} if (c) prova(c, !location.hash); else $("ingresso").hidden = false; }
+else superata().then(si => { if (si) return; let c = decodeURIComponent(location.hash.slice(1)); if (!c) try { c = localStorage.getItem(CHIAVE) || ""; } catch {} if (c) prova(c, !location.hash); else $("ingresso").hidden = false; });
 </script>
 </body>
 </html>

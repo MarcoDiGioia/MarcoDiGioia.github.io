@@ -61,13 +61,13 @@ button:active { transform: translateY(4px); box-shadow: 0 1px 0 var(--ink) } but
 <div id="gira"><span></span><div data-en="Turn your phone sideways">Gira il telefono in orizzontale</div></div>
 <script>
 // Strumenti/proteggi.mjs sostituisce null con i dati della serratura; il codice non compare mai qui dentro.
-const SERRATURA = /*SERRATURA*/{"file":"82742d3d3d7f2dd1677d867d307e3f90.avvio.bin","sale":"E0tSUQUB6sP2s6KDfo4Lbg==","iv":"FTA4xewbcqh8meu6","giri":400000,"tipo":"application/octet-stream"}/*FINE*/;
+const SERRATURA = /*SERRATURA*/{"file":"f11db10d5f4ea27dd063bfd141a18c12.avvio.bin","sale":"qsGJMxB4oMamw2kWJUMTfg==","iv":"vpoklcRekwf2JkmR","giri":400000,"tipo":"application/octet-stream"}/*FINE*/;
 const $ = id => document.getElementById(id), it = navigator.language.toLowerCase().startsWith("it"), t = (a, b) => it ? a : b;
 if (!it) { document.documentElement.lang = "en"; document.querySelectorAll("[data-en]").forEach(e => e.textContent = e.dataset.en); }
 const base = "Build/", CHIAVE = "brodo-mai-codice";
 const config = {
-  dataUrl: base + "ca83f2d4a5abfd31534f7a323e400b8b.data.unityweb", frameworkUrl: base + "82742d3d3d7f2dd1677d867d307e3f90.avvio.bin", codeUrl: base + "073059a822dc058462dacfe9a8e27a3e.wasm.unityweb", streamingAssetsUrl: "StreamingAssets",
-  companyName: "Brodo Mai", productName: "Brodo Mai!", productVersion: "0.2.0",
+  dataUrl: base + "e1f48db8a36a10bbedc7de210d6fea4a.data.unityweb", frameworkUrl: base + "f11db10d5f4ea27dd063bfd141a18c12.avvio.bin", codeUrl: base + "edc1961c49097a5fc93f6c8d1534d3af.wasm.unityweb", streamingAssetsUrl: "StreamingAssets",
+  companyName: "Brodo Mai", productName: "Brodo Mai!", productVersion: "0.3.0",
   // gli schermi degli iPhone hanno tre pixel per punto: due bastano e il gioco resta fluido
   devicePixelRatio: Math.min(window.devicePixelRatio || 1, 2)
 };
@@ -92,7 +92,7 @@ function ritenta() { try { if (Date.now() - (sessionStorage.getItem("brodo-mai-r
 let istanza = null;
 function carica() {
   $("ingresso").hidden = true; $("carico").hidden = false; $("stato").textContent = t("Carico il gioco, la prima volta ci mette un po'...", "Loading, the first time takes a little longer...");
-  const s = document.createElement("script"); s.src = base + "6b139318b7778d52226dfe76d82cd800.loader.js"; s.onerror = () => ritenta() || errore(t("Non riesco a scaricare il gioco. Controlla la connessione e ricarica la pagina.", "The game could not be downloaded. Check your connection and reload."));
+  const s = document.createElement("script"); s.src = base + "a39c07efc995a3ffeafe47fcb702af4d.loader.js"; s.onerror = () => ritenta() || errore(t("Non riesco a scaricare il gioco. Controlla la connessione e ricarica la pagina.", "The game could not be downloaded. Check your connection and reload."));
   s.onload = () => createUnityInstance($("gioco"), config, p => $("riempi").style.width = Math.round(p * 100) + "%").then(i => { istanza = i; $("carico").hidden = true; $("gioca").hidden = false; $("gioca").focus(); }).catch(e => { if (ritenta()) return; $("carico").hidden = true; errore(t("Il gioco non è partito: ", "The game did not start: ") + e); });
   document.body.appendChild(s);
 }
@@ -106,7 +106,10 @@ async function prova(codice, zitto) {
 }
 $("ingresso").onsubmit = e => { e.preventDefault(); if (pulisci($("codice").value)) prova($("codice").value); };
 for (const e of ["gesturestart", "contextmenu"]) document.addEventListener(e, v => v.preventDefault()); document.addEventListener("touchmove", v => { if (!$("porta")) v.preventDefault(); }, { passive: false });
-if (!window.WebAssembly || !document.createElement("canvas").getContext("webgl2")) errore(t("Questo browser è troppo vecchio per il gioco: serve almeno iOS 15.", "This browser is too old for the game: iOS 15 or later is needed."));
+// con "?misura" nell'indirizzo un riquadro dice quanti fotogrammi al secondo si vedono davvero, e quelli dei momenti peggiori
+if (/[?&]misura/.test(location.search)) { const r = document.createElement("div"), v = []; r.style.cssText = "position:fixed;left:50%;bottom:4px;transform:translateX(-50%);z-index:9;padding:2px 10px;border-radius:8px;background:#22152acc;color:#faecce;font:700 14px monospace;pointer-events:none"; document.body.append(r); let p = 0; const giro = o => { if (p) v.push(o - p); p = o; if (v.length > 119) { const q = v.splice(0).sort((a, b) => a - b); r.textContent = Math.round(1000 / q[60]) + " fps, nei momenti peggiori " + Math.round(1000 / q[113]); } requestAnimationFrame(giro); }; requestAnimationFrame(giro); }
+const moderno = window.WebAssembly && WebAssembly.validate(new Uint8Array([0, 97, 115, 109, 1, 0, 0, 0, 1, 5, 1, 96, 0, 1, 123, 3, 2, 1, 0, 10, 10, 1, 8, 0, 65, 0, 253, 15, 253, 98, 11]));
+if (!moderno || !document.createElement("canvas").getContext("webgl2")) errore(t("Questo browser è troppo vecchio per il gioco: su iPhone serve almeno iOS 16.4.", "This browser is too old for the game: iPhones need iOS 16.4 or later."));
 else if (!SERRATURA) carica();
 else superata().then(si => { if (si) return; let c = decodeURIComponent(location.hash.slice(1)); if (!c) try { c = localStorage.getItem(CHIAVE) || ""; } catch {} if (c) prova(c, !location.hash); else $("ingresso").hidden = false; });
 </script>

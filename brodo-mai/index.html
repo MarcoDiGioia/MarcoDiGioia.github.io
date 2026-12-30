@@ -75,13 +75,13 @@ button:active { transform: translateY(4px); box-shadow: 0 1px 0 var(--ink) } but
 <div id="gira"><span></span><div data-en="Turn your phone sideways">Gira il telefono in orizzontale</div></div>
 <script>
 // Strumenti/proteggi.mjs sostituisce null con i dati della serratura; il codice non compare mai qui dentro.
-const SERRATURA = /*SERRATURA*/{"file":"693bdb59e7ac1937571f3ab141e20b8d.avvio.bin","sale":"aiD4RotGhBh02mWUotpcBw==","iv":"+sg0pTdgGRjTtXu7","giri":400000,"tipo":"application/octet-stream"}/*FINE*/;
+const SERRATURA = /*SERRATURA*/{"file":"06aa0d0bfda3c9929e218ee9198796ca.avvio.bin","sale":"PqV9AA9WL+DqM/Txv9QwiA==","iv":"1gaevL9WK3vL3btV","giri":400000,"tipo":"application/octet-stream"}/*FINE*/;
 const $ = id => document.getElementById(id), it = navigator.language.toLowerCase().startsWith("it"), t = (a, b) => it ? a : b;
 if (!it) { document.documentElement.lang = "en"; document.querySelectorAll("[data-en]").forEach(e => e.textContent = e.dataset.en); }
 const base = "Build/", CHIAVE = "brodo-mai-codice";
 const config = {
-  dataUrl: base + "b374a1b45ecf511c5cba9489db1e4f84.data.unityweb", frameworkUrl: base + "693bdb59e7ac1937571f3ab141e20b8d.avvio.bin", codeUrl: base + "0080858d6b3aaa868c726f07e1b87db2.wasm.unityweb", streamingAssetsUrl: "StreamingAssets",
-  companyName: "Brodo Mai", productName: "Brodo Mai!", productVersion: "0.5.0",
+  dataUrl: base + "935d34a958e86b9bf585cc23350e3c21.data.unityweb", frameworkUrl: base + "06aa0d0bfda3c9929e218ee9198796ca.avvio.bin", codeUrl: base + "eeade655731ac41d256c6713025ac549.wasm.unityweb", streamingAssetsUrl: "StreamingAssets",
+  companyName: "Brodo Mai", productName: "Brodo Mai!", productVersion: "0.5.1",
   // gli schermi degli iPhone hanno tre pixel per punto: due bastano e il gioco resta fluido
   devicePixelRatio: Math.min(window.devicePixelRatio || 1, 2)
 };
@@ -111,7 +111,7 @@ const ritmo = { ora: 0, disegnato: 0, ms: 0, tempi: [], lavori: [] };
   window.requestAnimationFrame = f => vero(o => { if (o !== ritmo.ora) chiudi(o); const a = performance.now(); try { f(o); } finally { ritmo.ms += performance.now() - a; } });
 }
 function fluidita(da = 0) {
-  const t = ritmo.tempi.slice(da), l = ritmo.lavori.slice(da), n = t.length; if (n < 20) return null; const somma = v => v.reduce((a, b) => a + b, 0), o = [...t].sort((a, b) => a - b), d = v => Math.round(v * 10) / 10;
+  const t = ritmo.tempi.slice(da), l = ritmo.lavori.slice(da), n = t.length; if (n < 8) return null; const somma = v => v.reduce((a, b) => a + b, 0), o = [...t].sort((a, b) => a - b), d = v => Math.round(v * 10) / 10;
   return { fps_veri: d(1000 * n / somma(t)), lenti: d(100 * t.filter(x => x > 40).length / n), ms_peggio: d(o[Math.floor(n * .95)]), cpu_ms: d(somma(l) / n) };
 }
 // Registri anonimi: come vanno le partite, mai chi gioca. Il codice della visita e' tirato a sorte ogni volta che si apre la pagina e non resta sul dispositivo;
@@ -121,7 +121,7 @@ const registri = { dove: "", coda: [], riga: 0, partita: 0, ultimo: "", quando: 
 const banco = [];
 function annota(fatto, dati) {
   if (fatto === "via") { ritmo.tempi.length = ritmo.lavori.length = 0; return; } // il banco di prova: comincia una misura
-  if (fatto === "banco") { dati = { ...dati, ...fluidita(), punti: $("gioco").width + "x" + $("gioco").height }; banco.push(dati); mostraBanco(); }
+  if (fatto === "banco") { const { prova: tolto, ...resto } = dati; dati = { tolto, ...resto, ...fluidita(), punti: $("gioco").width + "x" + $("gioco").height, ...(dati.n === dati.di && { browser: programma() }) }; banco.push(dati); mostraBanco(); }
   if (registri.riga >= 400) return; if (fatto === "partita") registri.partita++; if (fatto !== "lascia") { registri.ultimo = fatto; registri.quando = Date.now(); }
   if (fatto === "portata" || fatto === "fine") dati = { ...dati, ...fluidita() }; if (fatto !== "lascia") ritmo.tempi.length = ritmo.lavori.length = 0;
   registri.coda.push(JSON.stringify({ v: 1, gioco: "brodo-mai", ver: config.productVersion, visit: registri.visita, match: registri.partita, row: ++registri.riga, kind: "bm-" + fatto, ...(registri.prova && { prova: true }), ...dati }));
@@ -132,9 +132,10 @@ function spedisci() {
   fetch(registri.dove, { method: "POST", mode: "no-cors", credentials: "omit", referrerPolicy: "no-referrer", keepalive: true, headers: { "Content-Type": "text/plain;charset=utf-8" }, body: lotto.join("\n") })
     .then(() => { if (registri.coda.length) registri.timer = setTimeout(spedisci, 1000); }, () => { registri.coda = lotto.concat(registri.coda).slice(-80); }); // senza rete si riprova con il prossimo fatto
 }
+function programma() { const u = navigator.userAgent; return (u.match(/Android [\d.]+|iPhone OS [\d_]+|Windows|Mac OS X|Linux/) || ["?"])[0] + ", " + (u.match(/(Firefox|EdgA?|OPR|SamsungBrowser|CriOS|Chrome|Version)\/\d+/g) || ["?"]).pop() + (/; wv\)/.test(u) ? ", dentro un'app" : ""); }
 function mostraBanco() {
   let r = $("banco"); if (!r) { r = document.createElement("pre"); r.id = "banco"; r.style.cssText = "position:fixed;left:8px;top:8px;z-index:9;margin:0;padding:8px 12px;border-radius:10px;background:#22152ae6;color:#faecce;font:700 13px/1.45 monospace;pointer-events:none"; document.body.append(r); }
-  const u = banco[banco.length - 1], fatto = u.n === u.di; r.textContent = "BANCO DI PROVA " + (fatto ? "finito: grazie!" : u.n + " di " + u.di) + "\n" + banco.map(b => String(b.fps_veri).padStart(5) + " fps  cpu " + String(b.cpu_ms).padStart(4) + " ms  " + b.prova).join("\n") + (fatto ? "\n" + u.punti + " " + navigator.userAgent.replace(/.*?(Android [\d.]+|iPhone OS [\d_]+|Windows|Mac OS X).*?((?:Chrome|Version|CriOS)\/[\d.]+).*/, "$1 $2") + (/; wv\)/.test(navigator.userAgent) ? " dentro un'app" : "") : "");
+  const u = banco[banco.length - 1], fatto = u.n === u.di; r.textContent = "BANCO DI PROVA " + (fatto ? "finito: grazie!" : u.n + " di " + u.di) + "\n" + banco.map(b => String(b.fps_veri).padStart(5) + " fps  cpu " + String(b.cpu_ms).padStart(4) + " ms  " + b.tolto).join("\n") + (fatto ? "\n" + u.punti + ", " + u.browser : "");
 }
 window.BrodoRegistra = annota; registri.prova = /[?&]registri=prova/.test(location.search);
 if (registri.prova || !/[?&](registri=no|scena=|portata=)/.test(location.search) && !/^(localhost|127\.)/.test(location.hostname)) {
@@ -147,7 +148,7 @@ let istanza = null;
 function carica() {
   const inizio = Date.now();
   $("ingresso").hidden = true; $("carico").hidden = false; $("stato").textContent = t("Carico il gioco, la prima volta ci mette un po'...", "Loading, the first time takes a little longer...");
-  const s = document.createElement("script"); s.src = base + "2046f0e56b48f3f060468194f892281d.loader.js"; s.onerror = () => ritenta() || errore(t("Non riesco a scaricare il gioco. Controlla la connessione e ricarica la pagina.", "The game could not be downloaded. Check your connection and reload."));
+  const s = document.createElement("script"); s.src = base + "8a42497b03009d0ae004c173dc0f10dc.loader.js"; s.onerror = () => ritenta() || errore(t("Non riesco a scaricare il gioco. Controlla la connessione e ricarica la pagina.", "The game could not be downloaded. Check your connection and reload."));
   s.onload = () => createUnityInstance($("gioco"), config, p => $("riempi").style.width = Math.round(p * 100) + "%").then(i => { istanza = i; annota("pronto", { sec: Math.round((Date.now() - inizio) / 1000) }); $("carico").hidden = true; $("gioca").hidden = false; $("gioca").focus(); }).catch(e => { if (ritenta()) return; $("carico").hidden = true; errore(t("Il gioco non è partito: ", "The game did not start: ") + e); });
   document.body.appendChild(s);
 }

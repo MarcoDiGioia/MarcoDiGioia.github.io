@@ -61,12 +61,12 @@ button:active { transform: translateY(4px); box-shadow: 0 1px 0 var(--ink) } but
 <div id="gira"><span></span><div data-en="Turn your phone sideways">Gira il telefono in orizzontale</div></div>
 <script>
 // Strumenti/proteggi.mjs sostituisce null con i dati della serratura; il codice non compare mai qui dentro.
-const SERRATURA = /*SERRATURA*/{"file":"8f87243427a8db1a3dc059b5365d1cdf.avvio.bin","sale":"GjDNi8CoOpY8vc4Q+eAIDQ==","iv":"twWVWWPq16Be/CcY","giri":400000,"tipo":"application/octet-stream"}/*FINE*/;
+const SERRATURA = /*SERRATURA*/{"file":"82742d3d3d7f2dd1677d867d307e3f90.avvio.bin","sale":"E0tSUQUB6sP2s6KDfo4Lbg==","iv":"FTA4xewbcqh8meu6","giri":400000,"tipo":"application/octet-stream"}/*FINE*/;
 const $ = id => document.getElementById(id), it = navigator.language.toLowerCase().startsWith("it"), t = (a, b) => it ? a : b;
 if (!it) { document.documentElement.lang = "en"; document.querySelectorAll("[data-en]").forEach(e => e.textContent = e.dataset.en); }
 const base = "Build/", CHIAVE = "brodo-mai-codice";
 const config = {
-  dataUrl: base + "6cf5f8905c0818145c9aaa250f96916b.data.unityweb", frameworkUrl: base + "8f87243427a8db1a3dc059b5365d1cdf.avvio.bin", codeUrl: base + "ae87cc8d8b68c954c37ce876977c5baa.wasm.unityweb", streamingAssetsUrl: "StreamingAssets",
+  dataUrl: base + "ca83f2d4a5abfd31534f7a323e400b8b.data.unityweb", frameworkUrl: base + "82742d3d3d7f2dd1677d867d307e3f90.avvio.bin", codeUrl: base + "073059a822dc058462dacfe9a8e27a3e.wasm.unityweb", streamingAssetsUrl: "StreamingAssets",
   companyName: "Brodo Mai", productName: "Brodo Mai!", productVersion: "0.2.0",
   // gli schermi degli iPhone hanno tre pixel per punto: due bastano e il gioco resta fluido
   devicePixelRatio: Math.min(window.devicePixelRatio || 1, 2)
@@ -85,7 +85,7 @@ async function apri(codice) {
 let istanza = null;
 function carica() {
   $("ingresso").hidden = true; $("carico").hidden = false; $("stato").textContent = t("Carico il gioco, la prima volta ci mette un po'...", "Loading, the first time takes a little longer...");
-  const s = document.createElement("script"); s.src = base + "57a73cc7c1e3e6ddf8b183c2ca4060d0.loader.js"; s.onerror = () => errore(t("Non riesco a scaricare il gioco. Controlla la connessione e ricarica la pagina.", "The game could not be downloaded. Check your connection and reload."));
+  const s = document.createElement("script"); s.src = base + "6b139318b7778d52226dfe76d82cd800.loader.js"; s.onerror = () => errore(t("Non riesco a scaricare il gioco. Controlla la connessione e ricarica la pagina.", "The game could not be downloaded. Check your connection and reload."));
   s.onload = () => createUnityInstance($("gioco"), config, p => $("riempi").style.width = Math.round(p * 100) + "%").then(i => { istanza = i; $("carico").hidden = true; $("gioca").hidden = false; $("gioca").focus(); }).catch(e => { $("carico").hidden = true; errore(t("Il gioco non è partito: ", "The game did not start: ") + e); });
   document.body.appendChild(s);
 }

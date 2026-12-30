@@ -1,0 +1,285 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>Pothole Patrol: demo</title>
+<meta name="description" content="La demo di Pothole Patrol: chiudi le buche della città prima che crolli la strada.">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#1d1f22">
+<link rel="icon" type="image/png" href="icona-192.png">
+<link rel="apple-touch-icon" href="icona-192.png">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<script>
+    // Il sito (GitHub Pages e simili) non comprime i file grandi: si scaricano i .gz e li apre la pagina.
+    const TWODOG_PCK_GZ = true;
+    const twodogGz = TWODOG_PCK_GZ && typeof DecompressionStream !== 'undefined';
+    for (const file of ['godot.wasm', 'godot.pck']) {
+        const hint = document.createElement('link');
+        hint.rel = 'preload'; hint.as = 'fetch'; hint.crossOrigin = 'anonymous';
+        hint.href = twodogGz ? file + '.gz' : file;
+        document.head.appendChild(hint);
+    }
+</script>
+<link rel="modulepreload" href="_framework/dotnet.js">
+<link rel="modulepreload" href="_framework/dotnet.runtime.js">
+<link rel="modulepreload" href="_framework/dotnet.native.js">
+<style>
+html, body, #canvas { margin: 0; padding: 0; border: 0; }
+html, body { height: 100%; overflow: hidden; background: #1d1f22; color: #f4efe2; overscroll-behavior: none;
+    touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none;
+    font: 600 16px/1.4 "Barlow Condensed", "Arial Narrow", Arial, sans-serif; }
+#canvas { display: block; }
+#canvas:focus { outline: none; }
+#status, #gira { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center;
+    gap: 18px; padding: 24px; box-sizing: border-box; text-align: center; background: #1d1f22; z-index: 2; }
+#status::before, #status::after { content: ""; position: absolute; left: 0; right: 0; height: 14px;
+    background: repeating-linear-gradient(-45deg, #f5b921 0 18px, #1d1f22 18px 36px); }
+#status::before { top: 0; } #status::after { bottom: 0; }
+#logo { width: min(70vw, 520px); height: auto; }
+#barra { width: min(60vw, 340px); height: 12px; background: #3a3d42; border-radius: 6px; overflow: hidden; }
+#barra i { display: block; height: 100%; width: 0; background: #f5b921; transition: width .3s; }
+#status-text { min-height: 1.4em; margin: 0; color: #cfc8b8; }
+#gioca { display: none; font: inherit; font-size: 26px; font-weight: 800; letter-spacing: .04em; padding: 12px 46px; min-height: 56px;
+    border: 0; border-radius: 8px; background: #f5b921; color: #1d1f22; cursor: pointer; }
+#gioca:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
+.pronto #gioca { display: block; } .pronto #barra { display: none; }
+#ios { display: none; margin: 0; max-width: 34em; color: #cfc8b8; font-size: 15px; }
+.pronto.ios #ios { display: block; }
+#status-notice { display: none; white-space: pre-line; max-width: 40em; background: #5b2a22; border-radius: 8px; padding: 14px 18px; }
+.errore #status-notice { display: block; } .errore #barra, .errore #status-text { display: none; }
+#gira { display: none; z-index: 3; font-size: 24px; }
+#gira b { display: block; width: 46px; height: 80px; border: 5px solid #f5b921; border-radius: 10px; animation: gira 2.4s ease-in-out infinite; }
+@keyframes gira { 0%, 25% { transform: rotate(0) } 60%, 100% { transform: rotate(-90deg) } }
+@media (orientation: portrait) and (pointer: coarse) { #gira { display: flex; } }
+@media (prefers-reduced-motion: reduce) { #gira b { animation: none; transform: rotate(-90deg); } }
+</style>
+</head>
+<body>
+<canvas id="canvas"></canvas>
+<noscript>Per giocare serve JavaScript.</noscript>
+<div id="status">
+    <img id="logo" src="logo.png" alt="Pothole Patrol">
+    <div id="barra" role="progressbar" aria-label="Caricamento"><i id="pieno"></i></div>
+    <p id="status-text" data-it="Sto scaricando il gioco..." data-en="Downloading the game..."></p>
+    <button id="gioca" type="button" data-it="GIOCA" data-en="PLAY"></button>
+    <p id="ios" data-it="Su iPhone, per lo schermo intero: Condividi, poi “Aggiungi alla schermata Home”, e apri il gioco da lì."
+        data-en="On iPhone, for full screen: Share, then “Add to Home Screen”, and open the game from there."></p>
+    <div id="status-notice" role="alert"></div>
+</div>
+<div id="gira"><b></b><span data-it="Gira il telefono" data-en="Turn your phone sideways"></span></div>
+<script>
+    const lingua = /^it/i.test(navigator.language || '') ? 'it' : 'en';
+    document.documentElement.lang = lingua;
+    for (const e of document.querySelectorAll('[data-it]')) e.textContent = e.dataset[lingua];
+    const frase = (it, en) => lingua === 'it' ? it : en;
+    const canvas = document.getElementById('canvas');
+    // Lo schermo intero e' della pagina, non solo del disegno del gioco: cosi' resta visibile anche "Gira il telefono".
+    // Il gioco lo chiede con questa stessa funzione (menu, "Schermo intero").
+    async function schermoIntero() {
+        const root = document.documentElement, chiedi = root.requestFullscreen || root.webkitRequestFullscreen;
+        if (!chiedi || document.fullscreenElement || document.webkitFullscreenElement) return;
+        try {
+            await chiedi.call(root, { navigationUI: 'hide' });
+            await screen.orientation?.lock?.('landscape');
+        } catch { /* il browser puo' dire di no: si gioca nella pagina */ }
+    }
+    canvas.requestFullscreen = schermoIntero;
+    const iphone = /iPhone|iPad|iPod/.test(navigator.userAgent);
+    if (iphone && !navigator.standalone) document.getElementById('status').classList.add('ios');
+    document.addEventListener('contextmenu', e => e.preventDefault());
+    document.addEventListener('gesturestart', e => e.preventDefault());
+</script>
+<script src="godot.js"></script>
+    <script>
+        const GODOT_CONFIG = {
+            'args': [],
+            'canvasResizePolicy': 2,
+            'ensureCrossOriginIsolationHeaders': false,
+            'executable': 'godot',
+            'experimentalVK': false,
+            'focusCanvas': true,
+            'gdextensionLibs': []
+        };
+        // Publishing sets this from WasmEnableThreads in the deployed copy.
+        const GODOT_THREADS_ENABLED = false;
+
+        (function () {
+            performance.mark('2dog:boot');
+
+            const statusOverlay = document.getElementById('status');
+            const pieno = document.getElementById('pieno');
+            const statusText = document.getElementById('status-text');
+            const statusNotice = document.getElementById('status-notice');
+
+            let initializing = true;
+            let statusMode = '';
+
+            function setStatusMode(mode) {
+                if (statusMode === mode || !initializing) return;
+                statusMode = mode;
+                if (mode === 'notice') statusOverlay.classList.add('errore');
+                if (mode !== 'hidden') return;
+                // Il gioco e' pronto: aspetta un clic, che al browser serve per dare schermo intero e suono.
+                initializing = false;
+                statusText.textContent = '';
+                statusOverlay.classList.add('pronto');
+                const gioca = document.getElementById('gioca');
+                gioca.focus();
+                // vale un clic dovunque, non solo sul pulsante
+                statusOverlay.addEventListener('click', () => {
+                    schermoIntero();
+                    statusOverlay.remove();
+                    canvas.focus();
+                }, { once: true });
+            }
+
+            function displayFailureNotice(err) {
+                console.error(err);
+                statusNotice.textContent = frase('Il gioco non parte su questo browser. Prova con Chrome, Edge o Firefox aggiornati, meglio da un computer.',
+                    'The game cannot start in this browser. Try an up-to-date Chrome, Edge or Firefox, ideally on a computer.')
+                    + '\n\n' + (typeof err?.message === 'string' ? err.message : String(err));
+                setStatusMode('notice');
+                initializing = false;
+            }
+
+            let downloadsDone = false;
+
+            function reportProgress(current, total) {
+                if (total > 0) pieno.style.width = Math.min(100, 100 * current / total).toFixed(1) + '%';
+                if (total > 0 && current >= total) statusText.textContent = frase('Apro il cantiere... (qualche secondo)', 'Opening the worksite... (a few seconds)');
+                if (!downloadsDone && total > 0 && current >= total) {
+                    downloadsDone = true;
+                    performance.mark('2dog:downloads-done');
+                }
+            }
+
+            // The gz pack path re-points this at a merged reporter.
+            let engineProgress = reportProgress;
+
+            function startWithGzPack(fileSizes, makeEngine) {
+                // A rejected probe (network error, service worker failure)
+                // falls back to the uncompressed pack exactly like a 404.
+                return fetch('godot.pck.gz').catch(() => null).then((response) => {
+                    if (!response || !response.ok || !response.body) {
+                        console.warn('2dog: godot.pck.gz unavailable, falling back to godot.pck');
+                        return makeEngine('').startGame({});
+                    }
+                    const engine = makeEngine('.gz');
+                    // The engine only downloads the wasm here; this page fetches
+                    // and inflates the pack, merging both into one download
+                    // timing (compressed pack bytes against its Content-Length).
+                    let pckLoaded = 0;
+                    let wasmLoaded = 0;
+                    let wasmTotal = fileSizes['godot.wasm'] || 0;
+                    const pckTotal = Number(response.headers.get('Content-Length')) || 0;
+                    const report = () => reportProgress(wasmLoaded + pckLoaded,
+                        wasmTotal > 0 && pckTotal > 0 ? wasmTotal + pckTotal : 0);
+                    engineProgress = (current, total) => {
+                        wasmLoaded = current;
+                        if (total > 0) wasmTotal = total;
+                        report();
+                    };
+                    const counted = new TransformStream({
+                        transform(chunk, controller) {
+                            pckLoaded += chunk.byteLength;
+                            report();
+                            controller.enqueue(chunk);
+                        },
+                    });
+                    const pack = new Response(
+                        response.body.pipeThrough(counted).pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
+                    return Promise.all([
+                        engine.init(GODOT_CONFIG['executable']),
+                        pack.then((buffer) => engine.preloadFile(buffer, 'godot.pck')),
+                    ]).then(() => engine.start({ 'args': ['--main-pack', 'godot.pck'].concat(GODOT_CONFIG['args']) }));
+                });
+            }
+
+            function reportTimings() {
+                performance.mark('2dog:first-frame');
+                const total = performance.measure('2dog:total', '2dog:boot', '2dog:first-frame').duration;
+                let text = '2dog: first frame ' + Math.round(total) + ' ms after boot';
+                if (downloadsDone) {
+                    const tail = performance.measure('2dog:tail', '2dog:downloads-done', '2dog:first-frame').duration;
+                    text += ' (' + Math.round(total - tail) + ' ms downloading, ' + Math.round(tail) + ' ms starting)';
+                }
+                console.log(text);
+                // Detail table on demand (?2dog-timing). transferSize reads 0
+                // for memory-cache hits - measure with caching disabled.
+                if (!new URLSearchParams(location.search).has('2dog-timing')) {
+                    return;
+                }
+                const rows = performance.getEntriesByType('resource')
+                    .filter((entry) => entry.transferSize > 100000)
+                    .sort((a, b) => b.transferSize - a.transferSize)
+                    .map((entry) => ({
+                        file: entry.name.replace(/.*\//, ''),
+                        'wire kB': Math.round(entry.transferSize / 1000),
+                        ms: Math.round(entry.duration),
+                    }));
+                if (rows.length) console.table(rows);
+            }
+
+            const missing = Engine.getMissingFeatures({
+                threads: GODOT_THREADS_ENABLED,
+                renderingDriver: GODOT_CONFIG['renderingDriver'],
+            });
+
+            if (missing.length !== 0) {
+                const missingMsg = 'Error\nThe following features required to run Godot projects on the Web are missing:\n';
+                displayFailureNotice(missingMsg + missing.join('\n'));
+                return;
+            }
+
+            // Exact sizes written by the publish split the first-frame timing
+            // into downloading and starting (Content-Length is the compressed
+            // size on hosts that gzip, so headers lie).
+            fetch('twodog.sizes.json')
+                .then((response) => (response.ok ? response.json() : {}))
+                .catch(() => ({}))
+                .then((fileSizes) => {
+                    // The suffix decides which files the engine fetches, so
+                    // the Engine is only constructed after the pack probe has
+                    // picked a path - a '.gz'-configured engine in the
+                    // fallback would re-request the sibling that just 404'd.
+                    const makeEngine = (suffix) => {
+                        GODOT_CONFIG['fileSizes'] = fileSizes;
+                        GODOT_CONFIG['onProgress'] = (current, total) => engineProgress(current, total);
+                        // Newer engines also inflate .gz siblings themselves
+                        // (godot.wasm.gz included); older ones ignore this key.
+                        GODOT_CONFIG['precompressedSuffix'] = suffix;
+                        return new Engine(GODOT_CONFIG);
+                    };
+                    setStatusMode('progress');
+                    const started = twodogGz
+                        ? startWithGzPack(fileSizes, makeEngine)
+                        : makeEngine('').startGame({});
+                    // Engines that report frames keep the splash over the first four complete frames.
+                    if (Engine.reportsFrames) {
+                        const onFrame = (event) => {
+                            if (event.detail === 1) reportTimings();
+                            if (event.detail > 4) {
+                                window.removeEventListener('2dog:frame', onFrame);
+                                setStatusMode('hidden');
+                            }
+                        };
+                        window.addEventListener('2dog:frame', onFrame);
+                        return started.then(null, (err) => {
+                            window.removeEventListener('2dog:frame', onFrame);
+                            displayFailureNotice(err);
+                        });
+                    }
+                    return started.then(() => {
+                        reportTimings();
+                        setStatusMode('hidden');
+                    }, displayFailureNotice);
+                })
+                .catch(displayFailureNotice);
+        }());
+    </script>
+</body>
+</html>

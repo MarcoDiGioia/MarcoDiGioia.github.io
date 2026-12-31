@@ -31,7 +31,7 @@
     const twodogGz = TWODOG_PCK_GZ && typeof DecompressionStream !== 'undefined';
     // La serratura: con un PIN il pacchetto del gioco e' cifrato e la chiave nasce dal PIN, che non sta scritto da nessuna parte del
     // sito. La mette `web_demo.py pin`; null = demo aperta a tutti.
-    const SERRATURA = {"sale": "hQMiSXGphWK13hY7d9NvEg==", "giri": 600000, "prova": "BJJModqgCOyp3WWX1F/5K6wrjS7jotkQouwbmNSw2cU=", "versione": "714ac5291907"};
+    const SERRATURA = {"sale": "hQMiSXGphWK13hY7d9NvEg==", "giri": 600000, "prova": "yIHwdG76hP2Z4Ub+Aj3ARADlITXwcjo82TLJkIdEuzY=", "versione": "9228cf1987de"};
     const PACCHETTO = SERRATURA ? 'godot.pck.bin?v=' + SERRATURA.versione : twodogGz ? 'godot.pck.gz' : 'godot.pck';
     // si scarica solo quando si puo' entrare
     function anticipa() {
@@ -130,10 +130,10 @@ html, body { height: 100%; overflow: hidden; background: #1d1f22; color: #f4efe2
         window.addEventListener('keydown', riprendi, true);
         document.addEventListener('fullscreenchange', riprendi);
     }
-    // Lo schermo di un telefono ha molti piu' pixel di quanti se ne vedano da li', e disegnarli tutti rallenta il gioco: la tela
-    // si ferma a 1600 sul lato lungo (il motore la fa larga quanto la pagina per devicePixelRatio). Conta il lato lungo, cosi'
+    // Uno schermo di telefono molto fitto ha piu' pixel di quanti se ne vedano da li', e disegnarli tutti rallenta il gioco: la tela
+    // si ferma a 2400 sul lato lungo. Piu' giu' no: a 1600 Marco vedeva tutto sfocato (31/12). (il motore la fa larga quanto la pagina per devicePixelRatio). Conta il lato lungo, cosi'
     // girando il telefono non cambia niente. Il 3D dentro la tela e' piu' piccolo ancora: GraphicsLadder, "browser".
-    const TELA = 1600;
+    const TELA = 2400;
     if (/Android|iPhone|iPad|iPod/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1)) {
         const vero = Object.getOwnPropertyDescriptor(window, 'devicePixelRatio');
         const pieno = () => vero?.get?.call(window) || 1;

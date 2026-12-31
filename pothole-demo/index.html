@@ -31,7 +31,7 @@
     const twodogGz = TWODOG_PCK_GZ && typeof DecompressionStream !== 'undefined';
     // La serratura: con un PIN il pacchetto del gioco e' cifrato e la chiave nasce dal PIN, che non sta scritto da nessuna parte del
     // sito. La mette `web_demo.py pin`; null = demo aperta a tutti.
-    const SERRATURA = {"sale": "hQMiSXGphWK13hY7d9NvEg==", "giri": 600000, "prova": "YaZ9istBX2LaHt3H5SuMyc/UJfrqdc3LIP4A5NduM3Y=", "versione": "0041e7576168"};
+    const SERRATURA = {"sale": "hQMiSXGphWK13hY7d9NvEg==", "giri": 600000, "prova": "BJJModqgCOyp3WWX1F/5K6wrjS7jotkQouwbmNSw2cU=", "versione": "714ac5291907"};
     const PACCHETTO = SERRATURA ? 'godot.pck.bin?v=' + SERRATURA.versione : twodogGz ? 'godot.pck.gz' : 'godot.pck';
     // si scarica solo quando si puo' entrare
     function anticipa() {
@@ -130,12 +130,24 @@ html, body { height: 100%; overflow: hidden; background: #1d1f22; color: #f4efe2
         window.addEventListener('keydown', riprendi, true);
         document.addEventListener('fullscreenchange', riprendi);
     }
+    // Lo schermo di un telefono ha molti piu' pixel di quanti se ne vedano da li', e disegnarli tutti rallenta il gioco: la tela
+    // si ferma a 1600 sul lato lungo (il motore la fa larga quanto la pagina per devicePixelRatio). Conta il lato lungo, cosi'
+    // girando il telefono non cambia niente. Il 3D dentro la tela e' piu' piccolo ancora: GraphicsLadder, "browser".
+    const TELA = 1600;
+    if (/Android|iPhone|iPad|iPod/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1)) {
+        const vero = Object.getOwnPropertyDescriptor(window, 'devicePixelRatio');
+        const pieno = () => vero?.get?.call(window) || 1;
+        Object.defineProperty(window, 'devicePixelRatio', { configurable: true, get: () => Math.min(pieno(), TELA / Math.max(innerWidth, innerHeight, 1)) });
+    }
     const iphone = /iPhone|iPad|iPod/.test(navigator.userAgent);
     if (iphone && !navigator.standalone) document.getElementById('status').classList.add('ios');
     // A ogni fotogramma il motore chiede "SCISSOR_TEST e' acceso?" con getParameter, e Chrome per rispondere aspetta che la scheda
     // video abbia letto tutto il fotogramma: calcoli e disegno si mettono in fila invece di andare insieme. isEnabled lo sa subito.
     const apri = HTMLCanvasElement.prototype.getContext;
     HTMLCanvasElement.prototype.getContext = function (...cosa) {
+        // Il gioco disegna su una tela sua e la riporta sulla pagina intera a ogni fotogramma: chiedere al browser di conservare
+        // anche quella della pagina (preserveDrawingBuffer) serve solo a fargli fare una copia in piu'.
+        if (String(cosa[0]).startsWith('webgl') && cosa[1]) cosa[1] = { ...cosa[1], preserveDrawingBuffer: false };
         const gl = apri.apply(this, cosa);
         if (gl && String(cosa[0]).startsWith('webgl') && !gl.chiediSvelto) {
             const chiedi = gl.getParameter;

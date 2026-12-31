@@ -37,7 +37,7 @@
   <div>
     <h1>DungeonChamp</h1>
     <p class="spento">Versione di prova, contro il computer.</p>
-    <p id="telefono" hidden>Per giocare serve un computer con tastiera e mouse, oppure un pad: i comandi a tocco non ci sono ancora.</p>
+    <p id="telefono" hidden>Sul telefono gira lo schermo in orizzontale. A tocco si gioca il duello; per le altre partite servono tastiera e mouse, oppure un pad.</p>
     <form id="modulo">
       <label for="pin">PIN</label>
       <div class="riga">
@@ -54,7 +54,8 @@
       <dt>Clic sinistro</dt><dd>colpire; con l'arco tieni premuto per tendere e lascia per tirare</dd>
       <dt>Clic destro</dt><dd>parare: toccalo un attimo prima che il colpo arrivi, da qualunque lato</dd>
       <dt>V</dt><dd>prima persona</dd>
-      <dt>F2</dt><dd>grafica più leggera, se va a scatti</dd>
+      <dt>C, N, M</dt><dd>nel duello: cambiare stile, cambiare campione, tornare al menu</dd>
+      <dt>F2</dt><dd>scegliere la nitidezza, che altrimenti si regola da sola</dd>
       <dt>Esc</dt><dd>liberare il mouse</dd>
     </dl>
   </div>
@@ -144,8 +145,6 @@
     const unity = await createUnityInstance(find('unity-canvas'), {
       dataUrl: url.data, frameworkUrl: url.framework, codeUrl: url.code,
       companyName: 'DungeonChamp', productName: 'DungeonChamp', productVersion: '0.1',
-      // Sugli schermi ad alta densità disegnare tutti i pixel costerebbe fino a quattro volte tanto.
-      devicePixelRatio: 1,
       // Per ogni errore non gestito Unity mostra un avviso che copre la partita: qui non serve.
       errorHandler: message => MOUSE_LOCK_REFUSED.test(message)
     }, share => { progress.value = DOWNLOAD_SHARE + share * (1 - DOWNLOAD_SHARE); });
@@ -155,6 +154,8 @@
     find('ingresso').hidden = true;
     find('unity-canvas').focus();
     find('intero').addEventListener('click', () => { unity.SetFullscreen(1); find('unity-canvas').focus(); });
+    // Sul telefono a schermo intero si può tenere la pagina in orizzontale; i computer rifiutano, e va bene così.
+    document.addEventListener('fullscreenchange', () => { if (document.fullscreenElement) screen.orientation?.lock?.('landscape').catch(() => {}); });
   }
 
   async function start(pin) {

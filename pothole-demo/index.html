@@ -6,6 +6,18 @@
 <title>Pothole Patrol: demo</title>
 <meta name="description" content="La demo di Pothole Patrol: chiudi le buche della città prima che crolli la strada.">
 <meta name="robots" content="noindex, nofollow, noarchive">
+<!-- L'anteprima di chi riceve il link in chat. Gli indirizzi sono interi perche' le chat non leggono quelli relativi. -->
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Pothole Patrol">
+<meta property="og:title" content="Pothole Patrol: gioca la demo">
+<meta property="og:description" content="Le buche non si chiudono da sole. Ripara la città prima che la strada crolli: si gioca nel browser, da telefono o computer.">
+<meta property="og:locale" content="it_IT">
+<meta property="og:image" content="https://github.marcodigioia.com/pothole-demo/anteprima.jpg">
+<meta property="og:image:type" content="image/jpeg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="L'operaio di Pothole Patrol fra le buche transennate di una strada di città">
+<meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#1d1f22">
 <link rel="icon" type="image/png" href="icona-192.png">
 <link rel="apple-touch-icon" href="icona-192.png">
@@ -19,7 +31,7 @@
     const twodogGz = TWODOG_PCK_GZ && typeof DecompressionStream !== 'undefined';
     // La serratura: con un PIN il pacchetto del gioco e' cifrato e la chiave nasce dal PIN, che non sta scritto da nessuna parte del
     // sito. La mette `web_demo.py pin`; null = demo aperta a tutti.
-    const SERRATURA = {"sale": "hQMiSXGphWK13hY7d9NvEg==", "giri": 600000, "prova": "Ev0YQemZU2PFet/Uat9s7OBqLAJa+mR5nHweDMVUSzo=", "versione": "b11b0984fb05"};
+    const SERRATURA = {"sale": "hQMiSXGphWK13hY7d9NvEg==", "giri": 600000, "prova": "5KRiWNqooOJkUfBDS+HXXda3XF+8Xs6ANt01uRcB05s=", "versione": "0bdfda6fe8c8"};
     const PACCHETTO = SERRATURA ? 'godot.pck.bin?v=' + SERRATURA.versione : twodogGz ? 'godot.pck.gz' : 'godot.pck';
     // si scarica solo quando si puo' entrare
     function anticipa() {
@@ -110,12 +122,32 @@ html, body { height: 100%; overflow: hidden; background: #1d1f22; color: #f4efe2
         } catch { /* il browser puo' dire di no: si gioca nella pagina */ }
     }
     canvas.requestFullscreen = schermoIntero;
+    // I tasti arrivano al gioco solo se il fuoco e' sul canvas. Se la pagina lo perde (un'altra finestra, la barra degli indirizzi)
+    // il gioco va in pausa da solo; qui lo riprende appena la pagina torna davanti, o al primo tasto, senza bisogno di un clic.
+    function tieniLaTastiera() {
+        const riprendi = () => { if (!document.activeElement || document.activeElement === document.body) canvas.focus(); };
+        window.addEventListener('focus', riprendi);
+        window.addEventListener('keydown', riprendi, true);
+        document.addEventListener('fullscreenchange', riprendi);
+    }
+    // Uno schermo di telefono molto fitto ha piu' pixel di quanti se ne vedano da li', e disegnarli tutti rallenta il gioco: la tela
+    // si ferma a 2400 sul lato lungo. Piu' giu' no: a 1600 Marco vedeva tutto sfocato (31/12). (il motore la fa larga quanto la pagina per devicePixelRatio). Conta il lato lungo, cosi'
+    // girando il telefono non cambia niente. Il 3D dentro la tela e' piu' piccolo ancora: GraphicsLadder, "browser".
+    const TELA = 2400;
+    if (/Android|iPhone|iPad|iPod/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1)) {
+        const vero = Object.getOwnPropertyDescriptor(window, 'devicePixelRatio');
+        const pieno = () => vero?.get?.call(window) || 1;
+        Object.defineProperty(window, 'devicePixelRatio', { configurable: true, get: () => Math.min(pieno(), TELA / Math.max(innerWidth, innerHeight, 1)) });
+    }
     const iphone = /iPhone|iPad|iPod/.test(navigator.userAgent);
     if (iphone && !navigator.standalone) document.getElementById('status').classList.add('ios');
     // A ogni fotogramma il motore chiede "SCISSOR_TEST e' acceso?" con getParameter, e Chrome per rispondere aspetta che la scheda
     // video abbia letto tutto il fotogramma: calcoli e disegno si mettono in fila invece di andare insieme. isEnabled lo sa subito.
     const apri = HTMLCanvasElement.prototype.getContext;
     HTMLCanvasElement.prototype.getContext = function (...cosa) {
+        // Il gioco disegna su una tela sua e la riporta sulla pagina intera a ogni fotogramma: chiedere al browser di conservare
+        // anche quella della pagina (preserveDrawingBuffer) serve solo a fargli fare una copia in piu'.
+        if (String(cosa[0]).startsWith('webgl') && cosa[1]) cosa[1] = { ...cosa[1], preserveDrawingBuffer: false };
         const gl = apri.apply(this, cosa);
         if (gl && String(cosa[0]).startsWith('webgl') && !gl.chiediSvelto) {
             const chiedi = gl.getParameter;
@@ -213,6 +245,7 @@ html, body { height: 100%; overflow: hidden; background: #1d1f22; color: #f4efe2
                     schermoIntero();
                     statusOverlay.remove();
                     canvas.focus();
+                    tieniLaTastiera();
                 }, { once: true });
             }
 

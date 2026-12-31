@@ -4,6 +4,19 @@
 <meta charset="utf-8">
 <title>Brodo Mai!</title>
 <meta name="robots" content="noindex, nofollow, noarchive">
+<meta name="description" content="Una gallina rugbista contro le guardie corazzate di pentole. Si gioca subito nel browser, da telefono o computer.">
+<!-- Anteprima quando si manda il link. Manca apposta og:url: certi programmi sostituirebbero il link con quello, perdendo cio' che sta dopo il cancelletto. -->
+<meta property="og:type" content="website">
+<meta property="og:locale" content="it_IT">
+<meta property="og:site_name" content="Brodo Mai!">
+<meta property="og:title" content="Brodo Mai! Berta non finirà in pentola">
+<meta property="og:description" content="Una gallina rugbista contro le guardie corazzate di pentole. Si gioca subito nel browser, da telefono o computer.">
+<meta property="og:image" content="https://github.marcodigioia.com/brodo-mai/pagina/anteprima.jpg">
+<meta property="og:image:type" content="image/jpeg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Berta, gallina blu con la maglia a righe, corre inseguita dalle guardie con le pentole in testa">
+<meta name="twitter:card" content="summary_large_image">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -36,6 +49,8 @@ button:active { transform: translateY(4px); box-shadow: 0 1px 0 var(--ink) } but
 #gira span { width: 74px; height: 128px; border: 7px solid var(--carta); border-radius: 16px; animation: gira 2.2s ease-in-out infinite } @keyframes gira { 0%, 25% { transform: none } 60%, 100% { transform: rotate(-90deg) } }
 @media (orientation: portrait) and (pointer: coarse) { #gira { display: grid } }
 @media (max-width: 560px) { .foglio { grid-template-columns: 1fr } .foglio img { grid-row: auto } }
+#banco { position: fixed; z-index: 9; left: 50%; bottom: 10px; transform: translateX(-50%); width: max-content; max-width: 94vw; padding: 8px 18px 10px; border-radius: 14px; border: 4px solid var(--ink); background: var(--rosso); color: #fff; text-align: center; font-size: 15px; line-height: 1.3; pointer-events: none } #banco b { display: block; font: 400 21px/1.2 Titolo, sans-serif }
+#banco.finito { inset: 0; transform: none; width: auto; max-width: none; border: 0; border-radius: 0; background: var(--ink); color: var(--carta); display: grid; place-content: center; justify-items: center; gap: 10px; pointer-events: auto; overflow: auto; touch-action: pan-y } #banco h2 { margin: 0; font: 400 24px/1.2 Titolo, sans-serif } #banco pre { margin: 0; text-align: left; font: 700 min(13px, 3.1vh)/1.4 monospace }
 @media (prefers-reduced-motion: reduce) { #gira span { animation: none; transform: rotate(-90deg) } }
 </style>
 </head>
@@ -55,24 +70,25 @@ button:active { transform: translateY(4px); box-shadow: 0 1px 0 var(--ink) } but
       <button id="gioca" hidden data-en="Play">Gioca</button>
       <p id="errore" role="alert" hidden></p>
       <p class="note" data-en="On iPhone, turn off silent mode to hear the sound. For full screen: Share, then Add to Home Screen.">Su iPhone togli il silenzioso per sentire l'audio. Per giocare a schermo intero: Condividi, poi Aggiungi alla schermata Home.</p>
+      <p class="note" data-en="This demo keeps anonymous numbers about the matches, never who is playing.">La demo raccoglie numeri anonimi sulle partite, mai chi gioca.</p>
     </div>
   </div>
 </main>
 <div id="gira"><span></span><div data-en="Turn your phone sideways">Gira il telefono in orizzontale</div></div>
 <script>
 // Strumenti/proteggi.mjs sostituisce null con i dati della serratura; il codice non compare mai qui dentro.
-const SERRATURA = /*SERRATURA*/{"file":"4724df079cf5bc17e21cc71d2061a576.avvio.bin","sale":"GiOdyc0YBmYd8GghuZamTQ==","iv":"XxmUYve8CoaQyITB","giri":400000,"tipo":"application/octet-stream"}/*FINE*/;
+const SERRATURA = /*SERRATURA*/{"file":"93d1cd66da2d88e21b38f324357d72ed.avvio.bin","sale":"hJaBID5uzUgytPw3SWZVgg==","iv":"JEHhkAbV91ZHumga","giri":400000,"tipo":"application/octet-stream"}/*FINE*/;
 const $ = id => document.getElementById(id), it = navigator.language.toLowerCase().startsWith("it"), t = (a, b) => it ? a : b;
 if (!it) { document.documentElement.lang = "en"; document.querySelectorAll("[data-en]").forEach(e => e.textContent = e.dataset.en); }
 const base = "Build/", CHIAVE = "brodo-mai-codice";
 const config = {
-  dataUrl: base + "5b2feb645c7dae053cb578c0a130156e.data.unityweb", frameworkUrl: base + "4724df079cf5bc17e21cc71d2061a576.avvio.bin", codeUrl: base + "eee259b08bf129e20b0c02fac94a2873.wasm.unityweb", streamingAssetsUrl: "StreamingAssets",
-  companyName: "Brodo Mai", productName: "Brodo Mai!", productVersion: "0.3.1",
+  dataUrl: base + "06573717e1d2de22d9d873e9de9516af.data.unityweb", frameworkUrl: base + "93d1cd66da2d88e21b38f324357d72ed.avvio.bin", codeUrl: base + "7862a221abdd48daabcde00223d46dae.wasm.unityweb", streamingAssetsUrl: "StreamingAssets",
+  companyName: "Brodo Mai", productName: "Brodo Mai!", productVersion: "0.5.4",
   // gli schermi degli iPhone hanno tre pixel per punto: due bastano e il gioco resta fluido
   devicePixelRatio: Math.min(window.devicePixelRatio || 1, 2)
 };
 const pulisci = s => s.toUpperCase().replace(/[^A-Z0-9]/g, "");
-function errore(s) { $("errore").textContent = s; $("errore").hidden = !s; }
+function errore(s) { $("errore").textContent = s; $("errore").hidden = !s; if (s) setTimeout(() => annota("errore", { testo: s.slice(0, 80) })); }
 const byte = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
 async function apri(codice) {
   const k0 = await crypto.subtle.importKey("raw", new TextEncoder().encode(pulisci(codice)), "PBKDF2", false, ["deriveKey"]);
@@ -89,25 +105,92 @@ async function superata() {
 }
 // se il caricamento si rompe si riprova una volta sola con la pagina fresca, poi si mostra l'errore
 function ritenta() { try { if (Date.now() - (sessionStorage.getItem("brodo-mai-ritento") || 0) < 60000) return false; sessionStorage.setItem("brodo-mai-ritento", Date.now()); } catch { return false; } return riapri("r" + Date.now()); }
-let istanza = null;
+// Quanto e' fluido davvero: si contano solo i fotogrammi disegnati, uno per uno, e dentro ciascuno il tempo speso dal processore. Il resto e' attesa dello schermo o della scheda grafica.
+const ritmo = { ora: 0, battiti: [], schermo: 0, disegnato: 0, ms: 0, tempi: [], lavori: [] };
+{
+  const vero = window.requestAnimationFrame.bind(window);
+  const chiudi = o => { if (ritmo.ms > .4) { if (ritmo.disegnato && ritmo.ora - ritmo.disegnato < 1000 && ritmo.tempi.length < 20000) { ritmo.tempi.push(ritmo.ora - ritmo.disegnato); ritmo.lavori.push(ritmo.ms); } ritmo.disegnato = ritmo.ora; } ritmo.ora = o; ritmo.ms = 0; };
+  // valgono i battiti dopo un giro a vuoto: dopo un fotogramma pesante se ne perde uno, e uno schermo da 120 sembrerebbe da 60
+  const batti = o => { if (o === ritmo.ora) return; if (ritmo.ora) { const d = o - ritmo.ora; if (ritmo.ms < 3 || d < ritmo.schermo * .85) { ritmo.battiti.push(d); if (ritmo.battiti.length > 90) ritmo.battiti.shift(); } } chiudi(o); };
+  window.requestAnimationFrame = f => vero(function giro(o) { batti(o); if (ritmo.passo && ritmo.disegnato < o && o - ritmo.disegnato < ritmo.passo - 4) { vero(giro); return; } const a = performance.now(); try { f(o); } finally { ritmo.ms += performance.now() - a; } });
+}
+// Il battito dello schermo in millesimi: i fotogrammi piu' ravvicinati fra gli ultimi. Prima che parta il gioco si guarda a vuoto, cosi' un telefono lento non sembra uno schermo lento.
+window.BrodoSchermo = () => { const o = [...ritmo.battiti].sort((a, b) => a - b); return ritmo.schermo = o.length < 12 ? 0 : o[Math.floor(o.length * .06)]; };
+{ let n = 0; const guarda = () => { if (++n < 40) requestAnimationFrame(guarda); }; requestAnimationFrame(guarda); }
+// Il ritmo chiesto dal gioco (Fluidita.cs), in millesimi: si guarda l'orologio e non il numero di battiti, altrimenti un fotogramma che dura piu' di un battito ne fa perdere un altro.
+window.BrodoPasso = ms => { ritmo.passo = ms; };
+// Quanto lavora il processore, in media, negli ultimi fotogrammi: serve a capire se vale la pena di provare un ritmo piu' svelto.
+window.BrodoLavoro = () => { const l = ritmo.lavori.slice(-50); return l.length < 20 ? 0 : l.reduce((a, b) => a + b, 0) / l.length; };
+function fluidita(da = 0) {
+  const t = ritmo.tempi.slice(da), l = ritmo.lavori.slice(da), n = t.length; if (n < 8) return null; const somma = v => v.reduce((a, b) => a + b, 0), o = [...t].sort((a, b) => a - b), d = v => Math.round(v * 10) / 10;
+  return { fps_veri: d(1000 * n / somma(t)), lenti: d(100 * t.filter(x => x > 40).length / n), ms_peggio: d(o[Math.floor(n * .95)]), cpu_ms: d(somma(l) / n) };
+}
+// Registri anonimi: come vanno le partite, mai chi gioca. Il codice della visita e' tirato a sorte ogni volta che si apre la pagina e non resta sul dispositivo;
+// il soprannome della classifica non parte mai. L'indirizzo sta in registri.json: vuoto o irraggiungibile, il gioco va avanti uguale.
+// "?registri=no" li spegne, "?registri=prova" segna le righe come prove; dal computer di chi sviluppa non parte niente, salvo le prove.
+const registri = { dove: "", coda: [], riga: 0, partita: 0, ultimo: "", quando: 0, timer: 0, addii: 0, visita: [...crypto.getRandomValues(new Uint8Array(8))].map(b => b.toString(16).padStart(2, "0")).join("") };
+const banco = [];
+function annota(fatto, dati) {
+  if (fatto === "via") { ritmo.tempi.length = ritmo.lavori.length = 0; mostraBanco(dati && dati.prova); return; } // il banco di prova: comincia una misura
+  if (fatto === "banco") { const { prova: tolto, ...resto } = dati; dati = { tolto, ...resto, ...fluidita(), punti: $("gioco").width + "x" + $("gioco").height, ...(dati.n === dati.di && { browser: programma() }) }; banco.push(dati); mostraBanco(); }
+  if (registri.riga >= 400) return; if (fatto === "partita") registri.partita++; if (fatto !== "lascia") { registri.ultimo = fatto; registri.quando = Date.now(); }
+  if (fatto === "portata" || fatto === "fine") dati = { ...dati, ...fluidita() }; if (fatto !== "lascia") ritmo.tempi.length = ritmo.lavori.length = 0;
+  registri.coda.push(JSON.stringify({ v: 1, gioco: "brodo-mai", ver: config.productVersion, visit: registri.visita, match: registri.partita, row: ++registri.riga, kind: "bm-" + fatto, ...(registri.prova && { prova: true }), ...dati }));
+  if (!registri.timer) registri.timer = setTimeout(spedisci, 4000);
+}
+function spedisci() {
+  clearTimeout(registri.timer); registri.timer = 0; if (!registri.dove || !registri.coda.length) return; const lotto = registri.coda.splice(0, 40);
+  fetch(registri.dove, { method: "POST", mode: "no-cors", credentials: "omit", referrerPolicy: "no-referrer", keepalive: true, headers: { "Content-Type": "text/plain;charset=utf-8" }, body: lotto.join("\n") })
+    .then(() => { if (registri.coda.length) registri.timer = setTimeout(spedisci, 1000); }, () => { registri.coda = lotto.concat(registri.coda).slice(-80); }); // senza rete si riprova con il prossimo fatto
+}
+function programma() { const u = navigator.userAgent; return (u.match(/Android [\d.]+|iPhone OS [\d_]+|Windows|Mac OS X|Linux/) || ["?"])[0] + ", " + (u.match(/(Firefox|EdgA?|OPR|SamsungBrowser|CriOS|Chrome|Version)\/\d+/g) || ["?"]).pop() + (/; wv\)/.test(u) ? ", dentro un'app" : ""); }
+// Il banco di prova ("?banco=1"): il gioco si misura da solo togliendo una cosa per volta, quindi sembra rotto. Va detto prima, durante e alla fine.
+const BANCO = /[?&]banco=1/.test(location.search), TOLTO = ["tutto acceso", "senza levigatura dei bordi", "senza ombre", "senza contorni", "mondo a metà definizione", "schermo a un punto", "senza scritte", "senza guardie", "senza disegni, solo i conti", "tutto acceso di nuovo"];
+function mostraBanco(adesso) {
+  let r = $("banco"); if (!r) { r = document.createElement("div"); r.id = "banco"; document.body.append(r); }
+  const u = banco[banco.length - 1], di = u ? u.di : TOLTO.length; if (banco.length < di) { r.innerHTML = "<b></b><span>Non è un guasto: tolgo una cosa per volta e misuro. Finisce da solo.</span>"; r.firstChild.textContent = "Banco di prova, " + (banco.length + 1) + " di " + di + ": " + (adesso || TOLTO[banco.length] || ""); return; }
+  r.className = "finito"; r.innerHTML = "<h2>Prova finita, grazie!</h2><pre></pre><button>Vai al gioco</button>"; r.children[1].textContent = banco.map(b => String(b.fps_veri ?? "?").padStart(5) + " fps " + String(b.cpu_ms ?? "?").padStart(5) + " ms  " + b.tolto).join("\n") + "\n" + u.punti + ", " + u.browser;
+  r.lastChild.onclick = () => { spedisci(); location.replace(location.pathname + (usato ? "#" + usato : "")); };
+}
+if (BANCO) {
+  $("gioca").textContent = "Avvia la prova"; const n = document.querySelectorAll(".note"); n[0].innerHTML = "<b>Questa non è la partita, è un banco di prova.</b> Per 50 secondi il gioco sembrerà rotto apposta: toglie ombre, contorni e guardie una alla volta e misura quanto pesano. Tieni il telefono in orizzontale e non toccare niente. <a href=\"" + location.pathname + "\">Voglio giocare</a>";
+}
+window.BrodoRegistra = annota; registri.prova = /[?&]registri=prova/.test(location.search);
+if (registri.prova || !/[?&](registri=no|scena=|portata=)/.test(location.search) && !/^(localhost|127\.)/.test(location.hostname)) {
+  fetch("registri.json", { cache: "no-cache" }).then(r => r.ok ? r.json() : {}).then(d => { registri.dove = /^https:|^http:\/\/127\.0\.0\.1/.test(d.dove || "") ? d.dove : ""; if (!registri.dove) registri.coda = []; }).catch(() => { });
+  annota("apre", { tocco: matchMedia("(pointer: coarse)").matches, lingua: it ? "it" : "en" });
+  // chi chiude o cambia applicazione: si segna dopo quale fatto e dopo quanti secondi, e si spedisce subito quello che resta
+  document.addEventListener("visibilitychange", () => { if (document.hidden && registri.dove) { if (registri.addii++ < 4) annota("lascia", { dopo: registri.ultimo, sec: Math.round((Date.now() - registri.quando) / 1000) }); spedisci(); } });
+} else registri.riga = 1e9;
+let istanza = null, usato = "";
 function carica() {
+  const inizio = Date.now();
   $("ingresso").hidden = true; $("carico").hidden = false; $("stato").textContent = t("Carico il gioco, la prima volta ci mette un po'...", "Loading, the first time takes a little longer...");
-  const s = document.createElement("script"); s.src = base + "3c44b43a74cac0cc04e4930e4ded7052.loader.js"; s.onerror = () => ritenta() || errore(t("Non riesco a scaricare il gioco. Controlla la connessione e ricarica la pagina.", "The game could not be downloaded. Check your connection and reload."));
-  s.onload = () => createUnityInstance($("gioco"), config, p => $("riempi").style.width = Math.round(p * 100) + "%").then(i => { istanza = i; $("carico").hidden = true; $("gioca").hidden = false; $("gioca").focus(); }).catch(e => { if (ritenta()) return; $("carico").hidden = true; errore(t("Il gioco non è partito: ", "The game did not start: ") + e); });
+  const s = document.createElement("script"); s.src = base + "e4f2a85bbe65b11800bee02039feae18.loader.js"; s.onerror = () => ritenta() || errore(t("Non riesco a scaricare il gioco. Controlla la connessione e ricarica la pagina.", "The game could not be downloaded. Check your connection and reload."));
+  s.onload = () => createUnityInstance($("gioco"), config, p => $("riempi").style.width = Math.round(p * 100) + "%").then(i => { istanza = i; annota("pronto", { sec: Math.round((Date.now() - inizio) / 1000) }); $("carico").hidden = true; $("gioca").hidden = false; $("gioca").focus(); }).catch(e => { if (ritenta()) return; $("carico").hidden = true; errore(t("Il gioco non è partito: ", "The game did not start: ") + e); });
   document.body.appendChild(s);
 }
 // questo tocco serve anche a sbloccare l'audio, che nei browser parte solo dopo un gesto
-$("gioca").onclick = () => { $("porta").remove(); $("gioco").focus(); const d = document.documentElement; if (matchMedia("(pointer: coarse)").matches && d.requestFullscreen) d.requestFullscreen().then(() => screen.orientation?.lock?.("landscape").catch(() => {})).catch(() => {}); };
+const inPiedi = () => matchMedia("(orientation: portrait) and (pointer: coarse)").matches;
+function entra() { if (BANCO) { if (inPiedi()) { setTimeout(entra, 300); return; } mostraBanco(); } $("porta").remove(); $("gioco").focus(); } // il banco aspetta che il telefono sia girato
+$("gioca").onclick = () => { annota("gioca"); $("gioca").disabled = true; entra(); const d = document.documentElement; if (matchMedia("(pointer: coarse)").matches && d.requestFullscreen) d.requestFullscreen().then(() => screen.orientation?.lock?.("landscape").catch(() => {})).catch(() => {}); };
 async function prova(codice, zitto) {
   errore(""); $("entra").disabled = true;
-  try { if (await apri(codice)) { try { localStorage.setItem(CHIAVE, pulisci(codice)); } catch {} history.replaceState(null, "", location.pathname + location.search); $("codice").blur(); carica(); return; } if (!zitto) errore(t("Questo PIN non apre. Ricontrollalo e riprova.", "That PIN doesn't work. Check it and try again.")); }
+  try { if (await apri(codice)) { try { localStorage.setItem(CHIAVE, pulisci(codice)); } catch {} usato = pulisci(codice); history.replaceState(null, "", location.pathname + location.search); $("codice").blur(); carica(); return; } if (!zitto) errore(t("Questo PIN non apre. Ricontrollalo e riprova.", "That PIN doesn't work. Check it and try again.")); }
   catch { errore(t("Non riesco a scaricare il gioco. Controlla la connessione e riprova.", "The game could not be downloaded. Check your connection and try again.")); }
   $("entra").disabled = false; $("ingresso").hidden = false;
 }
 $("ingresso").onsubmit = e => { e.preventDefault(); if (pulisci($("codice").value)) prova($("codice").value); };
-for (const e of ["gesturestart", "contextmenu"]) document.addEventListener(e, v => v.preventDefault()); document.addEventListener("touchmove", v => { if (!$("porta")) v.preventDefault(); }, { passive: false });
-// con "?misura" nell'indirizzo un riquadro dice quanti fotogrammi al secondo si vedono davvero, e quelli dei momenti peggiori
-if (/[?&]misura/.test(location.search)) { const r = document.createElement("div"), v = []; r.style.cssText = "position:fixed;left:50%;bottom:4px;transform:translateX(-50%);z-index:9;padding:2px 10px;border-radius:8px;background:#22152acc;color:#faecce;font:700 14px monospace;pointer-events:none"; document.body.append(r); let p = 0; const giro = o => { if (p) v.push(o - p); p = o; if (v.length > 119) { const q = v.splice(0).sort((a, b) => a - b); r.textContent = Math.round(1000 / q[60]) + " fps, nei momenti peggiori " + Math.round(1000 / q[113]); } requestAnimationFrame(giro); }; requestAnimationFrame(giro); }
+for (const e of ["gesturestart", "contextmenu"]) document.addEventListener(e, v => v.preventDefault()); document.addEventListener("touchmove", v => { if (!$("porta") && !v.target.closest?.("#banco")) v.preventDefault(); }, { passive: false });
+// con "?misura" nell'indirizzo un riquadro lo mostra ogni secondo; con "?banco=1" il gioco si misura da solo, togliendo una cosa per volta
+if (/[?&]misura/.test(location.search)) {
+  const r = document.createElement("div"); r.style.cssText = "position:fixed;left:50%;bottom:4px;transform:translateX(-50%);z-index:9;padding:3px 10px;border-radius:8px;background:#22152ae0;color:#faecce;font:700 13px/1.4 monospace;text-align:center;white-space:pre;pointer-events:none"; document.body.append(r); let scheda = "";
+  setInterval(() => {
+    const f = fluidita(Math.max(0, ritmo.tempi.length - 120)); if (!f) return; const c = $("gioco");
+    if (!scheda) try { const g = document.createElement("canvas").getContext("webgl2"), e = g.getExtension("WEBGL_debug_renderer_info"); scheda = g.getParameter(e ? e.UNMASKED_RENDERER_WEBGL : g.RENDERER).replace(/^ANGLE \(|\)$/g, "").slice(0, 44); g.getExtension("WEBGL_lose_context")?.loseContext(); } catch { scheda = "?"; }
+    r.textContent = f.fps_veri + " fps di media, lenti " + f.lenti + "%, peggiori " + f.ms_peggio + " ms\nprocessore " + f.cpu_ms + " ms su " + Math.round(1000 / f.fps_veri) + ", " + c.width + "x" + c.height + "\n" + scheda;
+  }, 1000);
+}
 const moderno = window.WebAssembly && WebAssembly.validate(new Uint8Array([0, 97, 115, 109, 1, 0, 0, 0, 1, 5, 1, 96, 0, 1, 123, 3, 2, 1, 0, 10, 10, 1, 8, 0, 65, 0, 253, 15, 253, 98, 11]));
 if (!moderno || !document.createElement("canvas").getContext("webgl2")) errore(t("Questo browser è troppo vecchio per il gioco: su iPhone serve almeno iOS 16.4.", "This browser is too old for the game: iPhones need iOS 16.4 or later."));
 else if (!SERRATURA) carica();

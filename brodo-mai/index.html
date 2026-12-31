@@ -77,13 +77,13 @@ button:active { transform: translateY(4px); box-shadow: 0 1px 0 var(--ink) } but
 <div id="gira"><span></span><div data-en="Turn your phone sideways">Gira il telefono in orizzontale</div></div>
 <script>
 // Strumenti/proteggi.mjs sostituisce null con i dati della serratura; il codice non compare mai qui dentro.
-const SERRATURA = /*SERRATURA*/{"file":"bde055078e878c66dea2cd32fd6217ae.avvio.bin","sale":"fZK6n0XwlN/6hYibNd6ieQ==","iv":"0oM0UnHm0Y79+G4N","giri":400000,"tipo":"application/octet-stream"}/*FINE*/;
+const SERRATURA = /*SERRATURA*/{"file":"93d1cd66da2d88e21b38f324357d72ed.avvio.bin","sale":"hJaBID5uzUgytPw3SWZVgg==","iv":"JEHhkAbV91ZHumga","giri":400000,"tipo":"application/octet-stream"}/*FINE*/;
 const $ = id => document.getElementById(id), it = navigator.language.toLowerCase().startsWith("it"), t = (a, b) => it ? a : b;
 if (!it) { document.documentElement.lang = "en"; document.querySelectorAll("[data-en]").forEach(e => e.textContent = e.dataset.en); }
 const base = "Build/", CHIAVE = "brodo-mai-codice";
 const config = {
-  dataUrl: base + "e049e7b12b998ba22442d19bd852a8e6.data.unityweb", frameworkUrl: base + "bde055078e878c66dea2cd32fd6217ae.avvio.bin", codeUrl: base + "a66a0bd4ca129c2200cd9e1841d9e9fe.wasm.unityweb", streamingAssetsUrl: "StreamingAssets",
-  companyName: "Brodo Mai", productName: "Brodo Mai!", productVersion: "0.5.3",
+  dataUrl: base + "06573717e1d2de22d9d873e9de9516af.data.unityweb", frameworkUrl: base + "93d1cd66da2d88e21b38f324357d72ed.avvio.bin", codeUrl: base + "7862a221abdd48daabcde00223d46dae.wasm.unityweb", streamingAssetsUrl: "StreamingAssets",
+  companyName: "Brodo Mai", productName: "Brodo Mai!", productVersion: "0.5.4",
   // gli schermi degli iPhone hanno tre pixel per punto: due bastano e il gioco resta fluido
   devicePixelRatio: Math.min(window.devicePixelRatio || 1, 2)
 };
@@ -110,7 +110,6 @@ const ritmo = { ora: 0, battiti: [], schermo: 0, disegnato: 0, ms: 0, tempi: [],
 {
   const vero = window.requestAnimationFrame.bind(window);
   const chiudi = o => { if (ritmo.ms > .4) { if (ritmo.disegnato && ritmo.ora - ritmo.disegnato < 1000 && ritmo.tempi.length < 20000) { ritmo.tempi.push(ritmo.ora - ritmo.disegnato); ritmo.lavori.push(ritmo.ms); } ritmo.disegnato = ritmo.ora; } ritmo.ora = o; ritmo.ms = 0; };
-  // valgono i battiti dopo un giro a vuoto: dopo un fotogramma pesante se ne perde uno, e uno schermo da 120 sembrerebbe da 60
   // valgono i battiti dopo un giro a vuoto: dopo un fotogramma pesante se ne perde uno, e uno schermo da 120 sembrerebbe da 60
   const batti = o => { if (o === ritmo.ora) return; if (ritmo.ora) { const d = o - ritmo.ora; if (ritmo.ms < 3 || d < ritmo.schermo * .85) { ritmo.battiti.push(d); if (ritmo.battiti.length > 90) ritmo.battiti.shift(); } } chiudi(o); };
   window.requestAnimationFrame = f => vero(function giro(o) { batti(o); if (ritmo.passo && ritmo.disegnato < o && o - ritmo.disegnato < ritmo.passo - 4) { vero(giro); return; } const a = performance.now(); try { f(o); } finally { ritmo.ms += performance.now() - a; } });
@@ -167,7 +166,7 @@ let istanza = null, usato = "";
 function carica() {
   const inizio = Date.now();
   $("ingresso").hidden = true; $("carico").hidden = false; $("stato").textContent = t("Carico il gioco, la prima volta ci mette un po'...", "Loading, the first time takes a little longer...");
-  const s = document.createElement("script"); s.src = base + "609bf353e86fe1953b4bd4bce52187f5.loader.js"; s.onerror = () => ritenta() || errore(t("Non riesco a scaricare il gioco. Controlla la connessione e ricarica la pagina.", "The game could not be downloaded. Check your connection and reload."));
+  const s = document.createElement("script"); s.src = base + "e4f2a85bbe65b11800bee02039feae18.loader.js"; s.onerror = () => ritenta() || errore(t("Non riesco a scaricare il gioco. Controlla la connessione e ricarica la pagina.", "The game could not be downloaded. Check your connection and reload."));
   s.onload = () => createUnityInstance($("gioco"), config, p => $("riempi").style.width = Math.round(p * 100) + "%").then(i => { istanza = i; annota("pronto", { sec: Math.round((Date.now() - inizio) / 1000) }); $("carico").hidden = true; $("gioca").hidden = false; $("gioca").focus(); }).catch(e => { if (ritenta()) return; $("carico").hidden = true; errore(t("Il gioco non è partito: ", "The game did not start: ") + e); });
   document.body.appendChild(s);
 }

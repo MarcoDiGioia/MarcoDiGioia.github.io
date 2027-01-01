@@ -1,7 +1,7 @@
 export const config = /*json-start*/{
   "mainAssemblyName": "PotholePatrol.web.dll",
   "resources": {
-    "hash": "sha256-CeqVFfku/7mSVvV378Tgoh/SF3rwPoA4QIPb2HLwDQI=",
+    "hash": "sha256-8/PLMuMb5VsxdHavMo6fMQ5B1yJ/dRl7bd5uMkJj5CM=",
     "jsModuleNative": [
       {
         "name": "dotnet.native.js"
@@ -15,7 +15,7 @@ export const config = /*json-start*/{
     "wasmNative": [
       {
         "name": "dotnet.native.wasm",
-        "hash": "sha256-nMPeozxThHGVsI+o4131Lx2p39piEOGoL8XkJJAPBrU="
+        "hash": "sha256-snyb5BaZvHxxfTDKYUpIL/J7lyk/g6/ymFav4bEIOq4="
       }
     ],
     "icu": [
@@ -49,12 +49,12 @@ export const config = /*json-start*/{
       {
         "virtualPath": "PotholePatrol.wasm",
         "name": "PotholePatrol.wasm",
-        "hash": "sha256-Th6DSXOc+ixc7AyXXkNqdYdYAJMWlHLTZsi/K6tAmY0="
+        "hash": "sha256-QZDuQzFDiBOW46/ZTQCJBEhueuEb9IghrMckRZi0xA0="
       },
       {
         "virtualPath": "PotholePatrol.web.wasm",
         "name": "PotholePatrol.web.wasm",
-        "hash": "sha256-IywnR3fezYy/oJOj7PAioLCg+Nf8Jg8oQ9D2SlUzNqY="
+        "hash": "sha256-/Db1od6yYVK5iDPkfYeJfwVPvHZo5/kmvIwVcLRnGyg="
       },
       {
         "virtualPath": "System.Collections.Concurrent.wasm",
@@ -94,7 +94,7 @@ export const config = /*json-start*/{
       {
         "virtualPath": "System.Linq.wasm",
         "name": "System.Linq.wasm",
-        "hash": "sha256-a5CtFqI8dbkiyOL9xkTYv2YXLcMVarhIDiv2x2KZ7n4="
+        "hash": "sha256-jX53Xj1LecnQeQCyqWAY+TDRvhNTZmDuoyTrC7E90/Q="
       },
       {
         "virtualPath": "System.Memory.wasm",
@@ -104,7 +104,7 @@ export const config = /*json-start*/{
       {
         "virtualPath": "System.Private.CoreLib.wasm",
         "name": "System.Private.CoreLib.wasm",
-        "hash": "sha256-jIE1CEuggGyxTElioL+ju1NiTnUsnmOFwAxnRe413sQ="
+        "hash": "sha256-J1Rik6vRBK+AS1HcbMAD6s0XIpouBECyU/VbT4vFXXk="
       },
       {
         "virtualPath": "System.Private.Uri.wasm",

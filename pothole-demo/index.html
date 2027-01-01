@@ -33,8 +33,12 @@
     // sito. La mette `web_demo.py pin`; null = demo aperta a tutti.
     const SERRATURA = {"sale": "hQMiSXGphWK13hY7d9NvEg==", "giri": 600000, "prova": "JJtA8P2FuWCD5vSZ8wU6dOTaShOGyaZBzeBwO7MtFP0=", "versione": "563101bab360"};
     const PACCHETTO = SERRATURA ? 'godot.pck.bin?v=' + SERRATURA.versione : twodogGz ? 'godot.pck.gz' : 'godot.pck';
+    // Firefox sul telefono si fermava al 21 % (registro dell'1/1): il pacchetto arrivato tutto e del motore nemmeno un byte. Su computer
+    // non succede, nemmeno a velocita' di telefono. A lui i file si danno interi, uno per volta, e chi si ferma si richiede da capo.
+    const firefoxTelefono = /Firefox/.test(navigator.userAgent) && /Android/.test(navigator.userAgent);
     // si scarica solo quando si puo' entrare
     function anticipa() {
+        if (firefoxTelefono) return;
         for (const file of [twodogGz ? 'godot.wasm.gz' : 'godot.wasm', PACCHETTO]) {
             const hint = document.createElement('link');
             hint.rel = 'preload'; hint.as = 'fetch'; hint.crossOrigin = 'anonymous';
@@ -46,12 +50,52 @@
     // Una rete di telefono perde un colpo: i file del gioco si richiedono altre due volte prima di arrendersi.
     const chiediFile = window.fetch;
     window.fetch = async function (...cosa) {
+        if (firefoxTelefono && typeof cosa[0] === 'string' && /\.gz$/.test(cosa[0])) return new Response(await intero(cosa[0]));
         const delGioco = typeof cosa[0] === 'string' && /\.(gz|bin|json)(\?|$)/.test(cosa[0]) && (cosa[1]?.method || 'GET') === 'GET';
         for (let volta = 1; ; volta++) {
             try { return await chiediFile.apply(window, cosa); } catch (e) { if (!delGioco || volta > 2) throw e; }
             await new Promise((poi) => setTimeout(poi, 1000 * volta));
         }
     };
+    // Un file tutto intero. Se per 12 secondi non arriva niente si butta e si richiede, al massimo quattro volte, una con fetch e una con
+    // XMLHttpRequest: sono due strade diverse del browser. Ogni ripresa lascia una riga nei registri (`riprovo`, la riempie la pagina).
+    const interi = {};
+    let riprovo = () => {};
+    function intero(file, conta) {
+        return interi[file] ??= (async () => {
+            for (let volta = 1; ; volta++) {
+                const via = volta % 2 ? 'fetch' : 'xhr';
+                let presi = 0, mosso = performance.now(), smetti = () => {}, veglia;
+                const arrivano = (n, tutti) => { presi = n; mosso = performance.now(); conta?.(n, tutti); };
+                const fermo = new Promise((_, no) => {
+                    veglia = setInterval(() => {
+                        if (document.hidden) mosso = performance.now();
+                        else if (performance.now() - mosso > 12000) { smetti(); no(new Error(file + ': fermo')); }
+                    }, 1000);
+                });
+                const arriva = via === 'fetch' ? (async () => {
+                    const basta = new AbortController(); smetti = () => basta.abort();
+                    const r = await chiediFile.call(window, file, { signal: basta.signal, cache: volta > 1 ? 'reload' : 'default' });
+                    if (!r.ok) throw new Error(file + ': ' + r.status);
+                    const tutti = Number(r.headers.get('Content-Length')) || 0, pezzi = [], lettore = r.body.getReader();
+                    for (let p; !(p = await lettore.read()).done;) { pezzi.push(p.value); arrivano(presi + p.value.length, tutti); }
+                    return new Uint8Array(await new Blob(pezzi).arrayBuffer());
+                })() : new Promise((si, no) => {
+                    const x = new XMLHttpRequest(); smetti = () => x.abort();
+                    x.open('GET', file); x.setRequestHeader('Cache-Control', 'no-cache'); x.responseType = 'arraybuffer';
+                    x.onprogress = (e) => arrivano(e.loaded, e.total);
+                    x.onload = () => x.status === 200 && x.response ? si(new Uint8Array(x.response)) : no(new Error(file + ': ' + x.status));
+                    x.onerror = () => no(new Error(file + ': rete'));
+                    x.send();
+                });
+                try { return await Promise.race([arriva, fermo]); } catch (e) {
+                    riprovo({ file: file.split('?')[0], via, got: presi, why: String(e?.message || e).slice(0, 80) });
+                    if (volta >= 4) { delete interi[file]; throw e; }
+                } finally { clearInterval(veglia); }
+                await new Promise((poi) => setTimeout(poi, 500 * volta));
+            }
+        })();
+    }
 </script>
 <link rel="modulepreload" href="_framework/dotnet.js">
 <link rel="modulepreload" href="_framework/dotnet.runtime.js">
@@ -245,20 +289,21 @@ html, body { height: 100%; overflow: hidden; background: #1d1f22; color: #f4efe2
 
             // Come va l'apertura, una riga anonima nei registri: quanto ha scaricato, quanto ci ha messo ad aprirsi, dove si e' fermata. Il gioco
             // scrive le sue solo da quando disegna, e chi restava qui (Firefox, 1/1) non lasciava traccia.
-            const registro = (GODOT_CONFIG['args'].find((a) => a.startsWith('--play-log-url=')) || '').slice(15);
+            const registro = (GODOT_CONFIG['args'].find((a) => a.startsWith('--play-log-url=http://127.0.0.1:8122/log')) || '').slice(15);
             const visita = [...crypto.getRandomValues(new Uint8Array(6))].map((b) => b.toString(16).padStart(2, '0')).join('');
             const browser = /Firefox|FxiOS/.test(navigator.userAgent) ? 'firefox' : /Edg/.test(navigator.userAgent) ? 'edge'
                 : /SamsungBrowser/.test(navigator.userAgent) ? 'samsung' : /Chrome|CriOS/.test(navigator.userAgent) ? 'chrome' : /Safari/.test(navigator.userAgent) ? 'safari' : '?';
             let righe = 0, scaricatoAlle = 0, mossoAlle = performance.now(), parte = 0;
             const secondi = (da, a) => Math.round((a - da) / 100) / 10;
             function annota(stage, altro) {
-                if (!registro || righe >= 6) return;
+                if (!registro || righe >= 10) return;
                 const ora = performance.now(), fine = scaricatoAlle || ora;
                 try {
                     navigator.sendBeacon(registro, JSON.stringify({ v: 1, visit: visita, match: 0, row: ++righe, kind: 'load', stage, browser,
                         phone: matchMedia('(pointer: coarse)').matches, down: secondi(0, fine), open: secondi(fine, ora), part: Math.round(parte), hidden: document.hidden, ...altro }));
                 } catch { /* senza registro si gioca lo stesso */ }
             }
+            riprovo = (come) => annota('again', come);
             document.getElementById('ricarica').addEventListener('click', () => location.reload());
             addEventListener('pagehide', () => { if (initializing && statusMode) annota('left'); });
             // Il caricamento non deve mai tacere: se la rete si ferma, o il gioco non si apre, la pagina lo dice.
@@ -344,7 +389,7 @@ html, body { height: 100%; overflow: hidden; background: #1d1f22; color: #f4efe2
                 // Preparare il gioco tiene occupata la pagina: la barra si muove lo stesso, perche' e' solo una trasformazione.
                 if (caduto) return;
                 statusOverlay.classList.add('apre');
-                // Firefox sul telefono di Marco restava qui (1/1), con Chrome sullo stesso telefono si apre. Causa non trovata: su computer va.
+                // Firefox sul telefono non si e' ancora visto aprire il gioco (1/1), con Chrome sullo stesso telefono va.
                 // Se la pagina si blocca del tutto l'avviso dopo un minuto non arriva piu', quindi a lui lo si dice subito.
                 statusText.textContent = browser === 'firefox' && /Android/.test(navigator.userAgent)
                     ? frase('Scaricato. Apro il cantiere. Con Firefox sul telefono può non riuscirci: se resta ferma, apri lo stesso link con Chrome.',
@@ -356,7 +401,35 @@ html, body { height: 100%; overflow: hidden; background: #1d1f22; color: #f4efe2
             // The gz pack path re-points this at a merged reporter.
             let engineProgress = reportProgress;
 
+            /** Firefox sul telefono: prima il motore, poi il pacchetto, interi (vedi `intero`); si comincia quando ci sono tutti e due. */
+            async function startWithWholeFiles(makeEngine, chiave) {
+                const MOTORE = 'godot.wasm.gz';
+                const fatto = { [MOTORE]: 0, [PACCHETTO]: 0 };
+                const prendi = async (file) => {
+                    const dati = await intero(file, (n, tutti) => {
+                        mossoAlle = performance.now();
+                        fatto[file] = Math.max(fatto[file], tutti > 0 ? Math.min(0.99, n / tutti) : 0);
+                        reportProgress(fatto[MOTORE] + fatto[PACCHETTO], 2);
+                    });
+                    fatto[file] = 1;
+                    reportProgress(fatto[MOTORE] + fatto[PACCHETTO], 2);
+                    return dati;
+                };
+                engineProgress = () => {};   // il motore conta di nuovo gli stessi byte mentre li apre
+                await prendi(MOTORE);        // il motore lo richiede da se' e trova questo
+                const chiuso = await prendi(PACCHETTO);
+                delete interi[PACCHETTO];
+                const engine = makeEngine('.gz');
+                const pronto = engine.init(GODOT_CONFIG['executable']);
+                const gz = chiave ? await decifra(chiave, chiuso) : chiuso;
+                const pacco = await new Response(new Response(gz).body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
+                await Promise.all([pronto, engine.preloadFile(pacco, 'godot.pck')]);
+                delete interi[MOTORE];
+                return engine.start({ 'args': ['--main-pack', 'godot.pck'].concat(GODOT_CONFIG['args']) });
+            }
+
             function startWithGzPack(fileSizes, makeEngine, chiave) {
+                if (firefoxTelefono) return startWithWholeFiles(makeEngine, chiave);
                 // A rejected probe (network error, service worker failure)
                 // falls back to the uncompressed pack exactly like a 404.
                 return fetch(PACCHETTO).catch(() => null).then((response) => {

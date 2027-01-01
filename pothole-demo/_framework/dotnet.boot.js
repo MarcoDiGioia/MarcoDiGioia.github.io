@@ -1,7 +1,7 @@
 export const config = /*json-start*/{
   "mainAssemblyName": "PotholePatrol.web.dll",
   "resources": {
-    "hash": "sha256-2g0xCDyWC6IlScCpHp1GfjkfFyAqTiCxSe/TQSDHoQs=",
+    "hash": "sha256-BJzXTr+B944V4QFs+8QXutD/UNiEpYarRucIwxE9xoo=",
     "jsModuleNative": [
       {
         "name": "dotnet.native.js"
@@ -15,7 +15,7 @@ export const config = /*json-start*/{
     "wasmNative": [
       {
         "name": "dotnet.native.wasm",
-        "hash": "sha256-gi/EppiKNQYVVReMx/Cr+4KRlgeJUy/MmgmveEiWT9U="
+        "hash": "sha256-yYVQ9QC67Vn/I/P496dDalu66PnT+mpHwIuf7GYpo+g="
       }
     ],
     "icu": [
@@ -49,12 +49,12 @@ export const config = /*json-start*/{
       {
         "virtualPath": "PotholePatrol.wasm",
         "name": "PotholePatrol.wasm",
-        "hash": "sha256-zn7E4BWpkThiL+xOlCPwJfIwFt8nZSBPfFv6bQhLgzY="
+        "hash": "sha256-amEmEBmNJwbnZ7Hu+P6UAXjp3VySQD/g5Kg7dFiLzhA="
       },
       {
         "virtualPath": "PotholePatrol.web.wasm",
         "name": "PotholePatrol.web.wasm",
-        "hash": "sha256-1Qz3PY174gULZJHK7M7NjCvc023Kmn7jQGtXdX6tsu4="
+        "hash": "sha256-FFjo1r9agVK9VxUEJHPjTCzPgD9crnV4SPYw2PnANnM="
       },
       {
         "virtualPath": "System.Collections.Concurrent.wasm",

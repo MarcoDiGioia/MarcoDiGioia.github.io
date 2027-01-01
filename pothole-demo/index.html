@@ -31,7 +31,7 @@
     const twodogGz = TWODOG_PCK_GZ && typeof DecompressionStream !== 'undefined';
     // La serratura: con un PIN il pacchetto del gioco e' cifrato e la chiave nasce dal PIN, che non sta scritto da nessuna parte del
     // sito. La mette `web_demo.py pin`; null = demo aperta a tutti.
-    const SERRATURA = {"sale": "hQMiSXGphWK13hY7d9NvEg==", "giri": 600000, "prova": "+Ca3KIO7idShuQyCYmOkTrNK6uT5SXzWtAJv80GoWRM=", "versione": "0d20ef223665"};
+    const SERRATURA = {"sale": "hQMiSXGphWK13hY7d9NvEg==", "giri": 600000, "prova": "2+M72Waus965ZwGbzVliqWJ3DbF2I3lPn34MikP30yM=", "versione": "567e6e9e4815"};
     const PACCHETTO = SERRATURA ? 'godot.pck.bin?v=' + SERRATURA.versione : twodogGz ? 'godot.pck.gz' : 'godot.pck';
     // si scarica solo quando si puo' entrare
     function anticipa() {
@@ -43,6 +43,15 @@
         }
     }
     if (!SERRATURA) anticipa();
+    // Una rete di telefono perde un colpo: i file del gioco si richiedono altre due volte prima di arrendersi.
+    const chiediFile = window.fetch;
+    window.fetch = async function (...cosa) {
+        const delGioco = typeof cosa[0] === 'string' && /\.(gz|bin|json)(\?|$)/.test(cosa[0]) && (cosa[1]?.method || 'GET') === 'GET';
+        for (let volta = 1; ; volta++) {
+            try { return await chiediFile.apply(window, cosa); } catch (e) { if (!delGioco || volta > 2) throw e; }
+            await new Promise((poi) => setTimeout(poi, 1000 * volta));
+        }
+    };
 </script>
 <link rel="modulepreload" href="_framework/dotnet.js">
 <link rel="modulepreload" href="_framework/dotnet.runtime.js">
@@ -62,7 +71,14 @@ html, body { height: 100%; overflow: hidden; background: #1d1f22; color: #f4efe2
 #logo { width: min(70vw, 520px); height: auto; }
 #barra { width: min(60vw, 340px); height: 12px; background: #3a3d42; border-radius: 6px; overflow: hidden; }
 #barra i { display: block; height: 100%; width: 0; background: #f5b921; transition: width .3s; }
-#status-text { min-height: 1.4em; margin: 0; color: #cfc8b8; }
+.apre #barra i { width: 300% !important; transition: none; animation: apre 1s linear infinite;
+    background: repeating-linear-gradient(90deg, #f5b921 0 17px, #c99412 17px 34px); }
+@keyframes apre { to { transform: translateX(-34px) } }
+#status-text { min-height: 1.4em; margin: 0; max-width: 34em; color: #cfc8b8; }
+#ricarica { display: none; font: inherit; font-size: 20px; font-weight: 800; padding: 0 24px; min-height: 52px; border: 0; border-radius: 8px;
+    background: #f5b921; color: #1d1f22; cursor: pointer; }
+.fermo #ricarica, .errore #ricarica { display: block; } .pronto #ricarica { display: none; }
+#ricarica:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
 #gioca { display: none; font: inherit; font-size: 26px; font-weight: 800; letter-spacing: .04em; padding: 12px 46px; min-height: 56px;
     border: 0; border-radius: 8px; background: #f5b921; color: #1d1f22; cursor: pointer; }
 #gioca:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
@@ -83,7 +99,7 @@ html, body { height: 100%; overflow: hidden; background: #1d1f22; color: #f4efe2
 #gira b { display: block; width: 46px; height: 80px; border: 5px solid #f5b921; border-radius: 10px; animation: gira 2.4s ease-in-out infinite; }
 @keyframes gira { 0%, 25% { transform: rotate(0) } 60%, 100% { transform: rotate(-90deg) } }
 @media (orientation: portrait) and (pointer: coarse) { #gira { display: flex; } }
-@media (prefers-reduced-motion: reduce) { #gira b { animation: none; transform: rotate(-90deg); } }
+@media (prefers-reduced-motion: reduce) { .apre #barra i { animation: none; } #gira b { animation: none; transform: rotate(-90deg); } }
 </style>
 </head>
 <body>
@@ -93,6 +109,7 @@ html, body { height: 100%; overflow: hidden; background: #1d1f22; color: #f4efe2
     <img id="logo" src="logo.png" alt="Pothole Patrol">
     <div id="barra" role="progressbar" aria-label="Caricamento"><i id="pieno"></i></div>
     <p id="status-text" data-it="Sto scaricando il gioco..." data-en="Downloading the game..."></p>
+    <button id="ricarica" type="button" data-it="RICARICA" data-en="RELOAD"></button>
     <form id="ingresso">
         <label for="pin" data-it="Scrivi il PIN, o apri il link completo che ti hanno mandato" data-en="Enter the PIN, or open the full link you were sent"></label>
         <div><input id="pin" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" enterkeyhint="go" maxlength="40" aria-describedby="pin-detto">
@@ -226,6 +243,51 @@ html, body { height: 100%; overflow: hidden; background: #1d1f22; color: #f4efe2
             const statusText = document.getElementById('status-text');
             const statusNotice = document.getElementById('status-notice');
 
+            // Come va l'apertura, una riga anonima nei registri: quanto ha scaricato, quanto ci ha messo ad aprirsi, dove si e' fermata. Il gioco
+            // scrive le sue solo da quando disegna, e chi restava qui (Firefox, 1/1) non lasciava traccia.
+            const registro = (GODOT_CONFIG['args'].find((a) => a.startsWith('--play-log-url=')) || '').slice(15);
+            const visita = [...crypto.getRandomValues(new Uint8Array(6))].map((b) => b.toString(16).padStart(2, '0')).join('');
+            const browser = /Firefox|FxiOS/.test(navigator.userAgent) ? 'firefox' : /Edg/.test(navigator.userAgent) ? 'edge'
+                : /SamsungBrowser/.test(navigator.userAgent) ? 'samsung' : /Chrome|CriOS/.test(navigator.userAgent) ? 'chrome' : /Safari/.test(navigator.userAgent) ? 'safari' : '?';
+            let righe = 0, scaricatoAlle = 0, mossoAlle = performance.now(), parte = 0;
+            const secondi = (da, a) => Math.round((a - da) / 100) / 10;
+            function annota(stage, altro) {
+                if (!registro || righe >= 6) return;
+                const ora = performance.now(), fine = scaricatoAlle || ora;
+                try {
+                    navigator.sendBeacon(registro, JSON.stringify({ v: 1, visit: visita, match: 0, row: ++righe, kind: 'load', stage, browser,
+                        phone: matchMedia('(pointer: coarse)').matches, down: secondi(0, fine), open: secondi(fine, ora), part: Math.round(parte), hidden: document.hidden, ...altro }));
+                } catch { /* senza registro si gioca lo stesso */ }
+            }
+            document.getElementById('ricarica').addEventListener('click', () => location.reload());
+            addEventListener('pagehide', () => { if (initializing && statusMode) annota('left'); });
+            // Il caricamento non deve mai tacere: se la rete si ferma, o il gioco non si apre, la pagina lo dice.
+            const guardia = setInterval(() => {
+                if (!initializing) return clearInterval(guardia);
+                if (!statusMode || document.hidden) return void (mossoAlle = performance.now());
+                const fermo = performance.now() - mossoAlle > (downloadsDone ? 60000 : 20000);
+                if (!fermo || statusOverlay.classList.contains('fermo')) return;
+                statusOverlay.classList.add('fermo');
+                statusText.textContent = downloadsDone
+                    ? frase('Ci sta mettendo più del solito. Se non parte, ricarica o apri lo stesso link con Chrome.', 'This is taking longer than usual. If it does not start, reload or open the same link in Chrome.')
+                    : frase('La connessione si è fermata. Controllala e ricarica.', 'The connection has stalled. Check it and reload.');
+                annota(downloadsDone ? 'slow' : 'stalled');
+            }, 1000);
+
+            // Se un file del gioco non arriva, .NET lo dice solo con un errore che nessuno raccoglie, e la pagina restava ferma per sempre.
+            // Non e' detto che sia la fine: se il gioco si apre lo stesso, l'avviso sparisce col resto.
+            let caduto = false;
+            function cade(perche) {
+                if (!initializing || !statusMode || caduto) return;
+                caduto = true;
+                statusOverlay.classList.add('fermo');
+                statusText.textContent = frase('Un pezzo del gioco non è arrivato. Ricarica; se succede ancora, apri lo stesso link con Chrome.',
+                    'Part of the game did not arrive. Reload; if it happens again, open the same link in Chrome.');
+                annota('error', { why: String(perche?.message || perche).slice(0, 160) });
+            }
+            addEventListener('unhandledrejection', (e) => cade(e.reason));
+            addEventListener('error', (e) => { if (e.filename?.startsWith(location.origin)) cade(e.error || e.message); });
+
             let initializing = true;
             let statusMode = '';
 
@@ -236,6 +298,8 @@ html, body { height: 100%; overflow: hidden; background: #1d1f22; color: #f4efe2
                 if (mode !== 'hidden') return;
                 // Il gioco e' pronto: aspetta un clic, che al browser serve per dare schermo intero e suono.
                 initializing = false;
+                annota('ready');
+                statusOverlay.classList.remove('fermo');
                 statusText.textContent = '';
                 statusOverlay.classList.add('pronto');
                 const gioca = document.getElementById('gioca');
@@ -251,6 +315,7 @@ html, body { height: 100%; overflow: hidden; background: #1d1f22; color: #f4efe2
 
             function displayFailureNotice(err) {
                 console.error(err);
+                annota('error', { why: String(err?.message || err).slice(0, 160) });
                 statusNotice.textContent = frase('Il gioco non parte su questo browser. Prova con Chrome, Edge o Firefox aggiornati, meglio da un computer.',
                     'The game cannot start in this browser. Try an up-to-date Chrome, Edge or Firefox, ideally on a computer.')
                     + '\n\n' + (typeof err?.message === 'string' ? err.message : String(err));
@@ -261,12 +326,31 @@ html, body { height: 100%; overflow: hidden; background: #1d1f22; color: #f4efe2
             let downloadsDone = false;
 
             function reportProgress(current, total) {
-                if (total > 0) pieno.style.width = Math.min(100, 100 * current / total).toFixed(1) + '%';
-                if (total > 0 && current >= total) statusText.textContent = frase('Apro il cantiere... (qualche secondo)', 'Opening the worksite... (a few seconds)');
-                if (!downloadsDone && total > 0 && current >= total) {
-                    downloadsDone = true;
-                    performance.mark('2dog:downloads-done');
+                if (!(total > 0) || downloadsDone) return;
+                const ora = Math.min(100, 100 * current / total);
+                if (ora > parte) {
+                    mossoAlle = performance.now();
+                    if (!caduto && statusOverlay.classList.contains('fermo')) {
+                        statusOverlay.classList.remove('fermo');
+                        statusText.textContent = statusText.dataset[lingua];
+                    }
                 }
+                parte = ora;
+                pieno.style.width = ora.toFixed(1) + '%';
+                if (current < total) return;
+                downloadsDone = true;
+                scaricatoAlle = mossoAlle = performance.now();
+                performance.mark('2dog:downloads-done');
+                // Preparare il gioco tiene occupata la pagina: la barra si muove lo stesso, perche' e' solo una trasformazione.
+                if (caduto) return;
+                statusOverlay.classList.add('apre');
+                // Firefox sul telefono di Marco restava qui (1/1), con Chrome sullo stesso telefono si apre. Causa non trovata: su computer va.
+                // Se la pagina si blocca del tutto l'avviso dopo un minuto non arriva piu', quindi a lui lo si dice subito.
+                statusText.textContent = browser === 'firefox' && /Android/.test(navigator.userAgent)
+                    ? frase('Scaricato. Apro il cantiere. Con Firefox sul telefono può non riuscirci: se resta ferma, apri lo stesso link con Chrome.',
+                        'Downloaded. Opening the worksite. Firefox on phones may not manage it: if it gets stuck, open the same link in Chrome.')
+                    : frase('Scaricato. Apro il cantiere: la prima volta può volerci un minuto.', 'Downloaded. Opening the worksite: the first time can take a minute.');
+                annota('opening');
             }
 
             // The gz pack path re-points this at a merged reporter.
@@ -296,9 +380,15 @@ html, body { height: 100%; overflow: hidden; background: #1d1f22; color: #f4efe2
                         if (total > 0) wasmTotal = total;
                         report();
                     };
+                    // Il server comprime anche il pacchetto cifrato, e Content-Length dice la misura compressa: i byte contati qui non ci
+                    // arrivano mai precisi. Alla fine del pacchetto si pareggia, se no la pagina resta a "Sto scaricando" (1/1).
                     const counted = new TransformStream({
+                        flush() {
+                            pckLoaded = pckTotal;
+                            report();
+                        },
                         transform(chunk, controller) {
-                            pckLoaded += chunk.byteLength;
+                            pckLoaded = Math.min(pckLoaded + chunk.byteLength, pckTotal - 1);
                             report();
                             controller.enqueue(chunk);
                         },

@@ -289,7 +289,7 @@ html, body { height: 100%; overflow: hidden; background: #1d1f22; color: #f4efe2
 
             // Come va l'apertura, una riga anonima nei registri: quanto ha scaricato, quanto ci ha messo ad aprirsi, dove si e' fermata. Il gioco
             // scrive le sue solo da quando disegna, e chi restava qui (Firefox, 1/1) non lasciava traccia.
-            const registro = (GODOT_CONFIG['args'].find((a) => a.startsWith('--play-log-url=http://127.0.0.1:8122/log')) || '').slice(15);
+            const registro = (GODOT_CONFIG['args'].find((a) => a.startsWith('--play-log-url=')) || '').slice(15);
             const visita = [...crypto.getRandomValues(new Uint8Array(6))].map((b) => b.toString(16).padStart(2, '0')).join('');
             const browser = /Firefox|FxiOS/.test(navigator.userAgent) ? 'firefox' : /Edg/.test(navigator.userAgent) ? 'edge'
                 : /SamsungBrowser/.test(navigator.userAgent) ? 'samsung' : /Chrome|CriOS/.test(navigator.userAgent) ? 'chrome' : /Safari/.test(navigator.userAgent) ? 'safari' : '?';

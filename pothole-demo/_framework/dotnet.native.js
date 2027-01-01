@@ -622,19 +622,19 @@ function createWasm() {
 // === Body ===
 
 var ASM_CONSTS = {
-  16560124: ($0, $1) => { if (globalThis.webgpuDump) { globalThis.webgpuLastSpirv = Array.from(HEAPU8.subarray($0, $0 + $1)); } },  
- 16560230: () => { return typeof navigator !== "undefined" && /firefox/i.test(navigator.userAgent || "") ? 1 : 0; },  
- 16560329: () => { var d = Module['preinitializedWebGPUDevice']; if (d && !d._uncapturedPatched) { d.addEventListener( 'uncapturederror', function(e) { console.error('[Godot-WebGPU] uncaptured error: ' + e.error.constructor.name + ' | ' + e.error.message); }); d._uncapturedPatched = true; } if (d && d.lost && !d._lostPatched) { d.lost.then(function(info) { console.error('[Godot-WebGPU] DEVICE LOST: reason=' + info.reason + ' | ' + info.message); }); d._lostPatched = true; } },  
- 16560793: () => { return Module['preinitializedWebGPUDevice'].features.has('float32-filterable') ? 1 : 0; },  
- 16560885: () => { return Module['preinitializedWebGPUDevice'].features.has('float32-blendable') ? 1 : 0; },  
- 16560976: () => { var d = Module['preinitializedWebGPUDevice']; return (d && d.features && d.features.has('texture-formats-tier1')) ? 1 : 0; },  
- 16561103: () => { return Module['preinitializedWebGPUDevice'].features.has('texture-formats-tier2') ? 1 : 0; },  
- 16561198: () => { return navigator.gpu.wgslLanguageFeatures.has('readonly_and_readwrite_storage_textures') ? 1 : 0; },  
- 16561300: () => { var d = Module["preinitializedWebGPUDevice"]; if (!d) { return 0; } return WebGPU["importJsDevice"](d); },  
- 16561408: () => { var info = Module["preinitializedWebGPUDevice"]["godotAdapterInfo"] || {}; var parts = []; for (var v of [info.vendor, info.description, info.architecture, info.device]) { if (v && parts.indexOf(v) === -1) parts.push(v); } if (info.isFallbackAdapter) parts.push("fallback"); return stringToNewUTF8(parts.join(" ") || "WebGPU Device"); },  
- 16561747: () => { var vendor = (Module['preinitializedWebGPUDevice']['godotAdapterInfo'] || {}).vendor || ''; vendor = vendor.toLowerCase(); if (vendor.includes('nvidia')) return 0x10de; if (vendor.includes('amd') || vendor.startsWith('ati')) return 0x1002; if (vendor.includes('intel')) return 0x8086; if (vendor.includes('apple')) return 0x106b; if (vendor.includes('qualcomm')) return 0x5143; if (vendor.includes('arm')) return 0x13b5; return 0; },  
- 16562182: () => { return navigator.gpu.getPreferredCanvasFormat() === 'rgba8unorm'; },  
- 16562252: ($0) => { dispatchEvent(new CustomEvent('2dog:frame', { detail : $0 })); }
+  16563116: ($0, $1) => { if (globalThis.webgpuDump) { globalThis.webgpuLastSpirv = Array.from(HEAPU8.subarray($0, $0 + $1)); } },  
+ 16563222: () => { return typeof navigator !== "undefined" && /firefox/i.test(navigator.userAgent || "") ? 1 : 0; },  
+ 16563321: () => { var d = Module['preinitializedWebGPUDevice']; if (d && !d._uncapturedPatched) { d.addEventListener( 'uncapturederror', function(e) { console.error('[Godot-WebGPU] uncaptured error: ' + e.error.constructor.name + ' | ' + e.error.message); }); d._uncapturedPatched = true; } if (d && d.lost && !d._lostPatched) { d.lost.then(function(info) { console.error('[Godot-WebGPU] DEVICE LOST: reason=' + info.reason + ' | ' + info.message); }); d._lostPatched = true; } },  
+ 16563785: () => { return Module['preinitializedWebGPUDevice'].features.has('float32-filterable') ? 1 : 0; },  
+ 16563877: () => { return Module['preinitializedWebGPUDevice'].features.has('float32-blendable') ? 1 : 0; },  
+ 16563968: () => { var d = Module['preinitializedWebGPUDevice']; return (d && d.features && d.features.has('texture-formats-tier1')) ? 1 : 0; },  
+ 16564095: () => { return Module['preinitializedWebGPUDevice'].features.has('texture-formats-tier2') ? 1 : 0; },  
+ 16564190: () => { return navigator.gpu.wgslLanguageFeatures.has('readonly_and_readwrite_storage_textures') ? 1 : 0; },  
+ 16564292: () => { var d = Module["preinitializedWebGPUDevice"]; if (!d) { return 0; } return WebGPU["importJsDevice"](d); },  
+ 16564400: () => { var info = Module["preinitializedWebGPUDevice"]["godotAdapterInfo"] || {}; var parts = []; for (var v of [info.vendor, info.description, info.architecture, info.device]) { if (v && parts.indexOf(v) === -1) parts.push(v); } if (info.isFallbackAdapter) parts.push("fallback"); return stringToNewUTF8(parts.join(" ") || "WebGPU Device"); },  
+ 16564739: () => { var vendor = (Module['preinitializedWebGPUDevice']['godotAdapterInfo'] || {}).vendor || ''; vendor = vendor.toLowerCase(); if (vendor.includes('nvidia')) return 0x10de; if (vendor.includes('amd') || vendor.startsWith('ati')) return 0x1002; if (vendor.includes('intel')) return 0x8086; if (vendor.includes('apple')) return 0x106b; if (vendor.includes('qualcomm')) return 0x5143; if (vendor.includes('arm')) return 0x13b5; return 0; },  
+ 16565174: () => { return navigator.gpu.getPreferredCanvasFormat() === 'rgba8unorm'; },  
+ 16565244: ($0) => { dispatchEvent(new CustomEvent('2dog:frame', { detail : $0 })); }
 };
 
 // end include: preamble.js

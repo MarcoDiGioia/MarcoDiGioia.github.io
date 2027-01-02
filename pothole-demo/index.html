@@ -31,7 +31,7 @@
     const twodogGz = TWODOG_PCK_GZ && typeof DecompressionStream !== 'undefined';
     // La serratura: con un PIN il pacchetto del gioco e' cifrato e la chiave nasce dal PIN, che non sta scritto da nessuna parte del
     // sito. La mette `web_demo.py pin`; null = demo aperta a tutti.
-    const SERRATURA = {"sale": "hQMiSXGphWK13hY7d9NvEg==", "giri": 600000, "prova": "UE0bqxCAm+mPaqJ5IZzmfrqpIYLQ41HT+lFRA8R0xSk=", "versione": "0088be4a2620"};
+    const SERRATURA = {"sale": "hQMiSXGphWK13hY7d9NvEg==", "giri": 600000, "prova": "Nwh1Db9vXvNOe3F8Bx9Q/Oz23yOk7W6HebQSNaM8O1w=", "versione": "ee9a9b060064"};
     const PACCHETTO = SERRATURA ? 'godot.pck.bin?v=' + SERRATURA.versione : twodogGz ? 'godot.pck.gz' : 'godot.pck';
     // Firefox sul telefono si fermava al 21 % (registro dell'1/1): il pacchetto arrivato tutto e del motore nemmeno un byte. Su computer
     // non succede, nemmeno a velocita' di telefono. A lui i file si danno interi, uno per volta, e chi si ferma si richiede da capo.
